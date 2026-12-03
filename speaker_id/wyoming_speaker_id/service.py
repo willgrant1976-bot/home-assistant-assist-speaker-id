@@ -52,7 +52,8 @@ def has_words(text: str) -> bool:
 
 @dataclass
 class Settings:
-    upstream: str
+    # Wyoming ASR to forward to; None: no proxy, utterances come through /api/utterance
+    upstream: str | None
     min_speech: float = 1.0  # shorter speech -> always unknown (startup value, see store)
     max_speech: float = 8.0  # only the first seconds of speech are embedded
     enroll_min_speech: float = 1.5  # shorter utterances are not taken as samples

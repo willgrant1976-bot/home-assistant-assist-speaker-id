@@ -55,7 +55,8 @@
         "title": "Assist Speaker ID",
         "menu_options": {
           "people": "Agent et personnes",
-          "thresholds": "Seuils de reconnaissance"
+          "thresholds": "Seuils de reconnaissance",
+          "speech_to_text": "Reconnaissance vocale"
         }
       },
       "thresholds": {
@@ -72,6 +73,16 @@
           "margin": "De combien la meilleure personne doit dépasser la deuxième (0,05 = 5 points). Plus grande pour des voix proches, par exemple des frères et sœurs.",
           "min_speech": "Les phrases plus courtes sont toujours « inconnu » : trop peu de parole pour reconnaître une voix.",
           "probable_threshold": "Une voix non reconnue avec au moins cette similarité est signalée comme « probablement Anna » (attributs du capteur probable_person et probable_user_id, Assist Router répond « Je crois que c'est Anna »). Ne s'exécute jamais avec l'utilisateur de cette personne."
+        }
+      },
+      "speech_to_text": {
+        "title": "Reconnaissance vocale",
+        "description": "Sans entité ici, le service Assist Speaker ID transcrit via son propre serveur Wyoming (par ex. Whisper). Choisissez une entité de reconnaissance vocale de Home Assistant (par ex. Home Assistant Cloud) pour qu'elle transcrive à sa place : l'audio va à cette entité, le service reconnaît seulement le locuteur (option du module complémentaire `upstream: none`).",
+        "data": {
+          "stt_entity": "Entité de reconnaissance vocale à encapsuler"
+        },
+        "data_description": {
+          "stt_entity": "Vide : via le serveur Wyoming du service."
         }
       }
     },

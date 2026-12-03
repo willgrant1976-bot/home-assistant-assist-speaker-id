@@ -8,6 +8,9 @@ CONF_AGENT = "agent_id"
 CONF_PEOPLE = "people"  # speaker id -> person entity id
 CONF_SET_USER = "set_user"
 CONF_PROMPT = "prompt"
+# speech-to-text entity of Home Assistant to wrap (e.g. stt.home_assistant_cloud); unset:
+# the service transcribes through its own Wyoming upstream (Whisper)
+CONF_STT_ENTITY = "stt_entity"
 # lowest similarity at which an unrecognized voice is still reported as "probably <person>"
 CONF_PROBABLE_THRESHOLD = "probable_threshold"
 DEFAULT_PROBABLE_THRESHOLD = 0.4

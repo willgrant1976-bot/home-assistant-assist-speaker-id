@@ -3,7 +3,8 @@ configuration:
     name: Speech-to-text server
     description: >-
       Wyoming server the audio is forwarded to, e.g. tcp://core-whisper:10300 (Whisper
-      add-on) or tcp://192.168.1.10:10300.
+      add-on) or tcp://192.168.1.10:10300. `none` when Home Assistant transcribes: the
+      integration then wraps a speech-to-text entity (e.g. Home Assistant Cloud).
   threshold:
     name: Recognition threshold
     description: >-

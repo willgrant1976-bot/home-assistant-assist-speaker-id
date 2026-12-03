@@ -3,7 +3,8 @@ configuration:
     name: Serveur de reconnaissance vocale
     description: >-
       Serveur Wyoming auquel l'audio est transmis, par exemple tcp://core-whisper:10300 (module
-      complémentaire Whisper) ou tcp://192.168.1.10:10300.
+      complémentaire Whisper) ou tcp://192.168.1.10:10300. `none` quand Home Assistant transcrit :
+      l'intégration encapsule alors une entité de reconnaissance vocale (par ex. Home Assistant Cloud).
   threshold:
     name: Seuil de reconnaissance
     description: >-

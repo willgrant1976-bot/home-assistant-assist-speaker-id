@@ -49,6 +49,27 @@ HA: result in the same pipeline run
   HA runs speech-to-text and intent recognition in a single task, which is checked by the
   test `test_pipeline_passes_speaker_from_stt_to_agent`). Typed text has no speaker.
 
+### Without Whisper: wrapping another speech to text (e.g. Home Assistant Cloud)
+
+If Home Assistant should keep transcribing (Home Assistant Cloud, or any other speech-to-text
+entity), the service can recognize the speaker only:
+
+```
+satellite ──audio──▶ HA: STT "Speech to text with speaker"
+                         ├─ audio as it streams ─▶ wrapped entity (e.g. stt.home_assistant_cloud) ─▶ text
+                         └─ the same audio + text ─▶ wyoming-speaker-id POST /api/utterance ─▶ speaker
+```
+
+1. Add-on option **upstream**: `none` (container: leave `SPEAKER_ID_UPSTREAM` unset).
+2. Integration options → **Speech to text** → pick the entity to wrap. Empty = the Wyoming
+   upstream as before.
+
+Enrollment, calibration, "Agent with speaker" and the sensors work the same; the text of an
+utterance comes from the wrapped entity (an utterance without words is no voice sample). The
+speaker is recognized after the transcript arrives, which adds the embedding time (a fraction
+of a second on a CPU). If the service is unreachable, the transcript still goes through, only
+without a speaker.
+
 **Proven in practice:** the author runs the service every day on an **NVIDIA Jetson AGX Orin 64 GB**,
 as a container next to faster-whisper, for the whole family and 7 satellites, and it works very well.
 

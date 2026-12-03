@@ -15,6 +15,9 @@ DELETE /api/enrollment                   stop enrollment
 GET    /api/last                         last utterance: text, result, scores
 GET    /api/last.wav                     its audio (RAM only, 10 min)
 POST   /api/identify                     body: WAV -> identification
+POST   /api/utterance?text=...           body: WAV of one utterance transcribed elsewhere (e.g. an
+                                         HA speech-to-text entity) -> the same speaker fields a
+                                         proxied transcript gets; feeds an active enrollment
 POST   /api/calibrate[?apply=1]          threshold report (and apply it)
 POST   /api/rebuild                      embed all samples again from their recordings
 """
@@ -29,7 +32,7 @@ from typing import Any
 from aiohttp import web
 
 from . import __version__
-from .audio import RATE, from_wav, speech_only
+from .audio import RATE, Utterance, from_wav, speech_only
 from .service import Enrollment, SpeakerService
 
 _LOGGER = logging.getLogger(__name__)
@@ -186,6 +189,21 @@ def build_app(service: SpeakerService, token: str | None) -> web.Application:
     async def identify(request: web.Request) -> web.Response:
         embedding, seconds, _ = await embedding_of_wav(request)
         return web.json_response({**store.identify(embedding).to_dict(), "speech_seconds": seconds})
+
+    @routes.post("/api/utterance")
+    async def utterance_api(request: web.Request) -> web.Response:
+        # the same path as a transcript through the Wyoming proxy, with the text from elsewhere
+        text = request.query.get("text", "")
+        audio = from_wav(await request.read())
+        loop = asyncio.get_running_loop()
+        settings = service.settings
+
+        def analyse_and_finish() -> dict[str, Any]:
+            utt = Utterance(audio, speech_only(audio, settings.max_speech))
+            embedding, result = service.analyse(utt)
+            return service.finish(utt, embedding, result, text)
+
+        return web.json_response(await loop.run_in_executor(None, analyse_and_finish))
 
     @routes.post("/api/calibrate")
     async def calibrate(request: web.Request) -> web.Response:

@@ -55,7 +55,8 @@
         "title": "Assist Speaker ID",
         "menu_options": {
           "people": "Agent i osoby",
-          "thresholds": "Progi rozpoznawania"
+          "thresholds": "Progi rozpoznawania",
+          "speech_to_text": "Zamiana mowy na tekst"
         }
       },
       "thresholds": {
@@ -72,6 +73,16 @@
           "margin": "O ile najlepsza osoba musi wyprzedzać drugą (0,05 = 5 punktów procentowych). Większy przy podobnych głosach, np. rodzeństwa.",
           "min_speech": "Krótsza wypowiedź to zawsze „nieznany”: za mało mowy, żeby rozpoznać głos.",
           "probable_threshold": "Nierozpoznany głos o co najmniej takim podobieństwie jest podawany jako „prawdopodobnie Anna” (atrybuty czujnika probable_person i probable_user_id, Assist Router odpowiada „Wydaje mi się, że pyta Anna”). Nigdy nie działa jako użytkownik tej osoby."
+        }
+      },
+      "speech_to_text": {
+        "title": "Zamiana mowy na tekst",
+        "description": "Bez encji tutaj tekst robi usługa Assist Speaker ID przez swój serwer Wyoming (np. Whisper). Wybierz encję zamiany mowy na tekst Home Assistanta (np. Home Assistant Cloud), żeby to ona robiła tekst: dźwięk idzie do tej encji, a usługa tylko rozpoznaje mówcę (opcja dodatku `upstream: none`).",
+        "data": {
+          "stt_entity": "Encja zamiany mowy na tekst do opakowania"
+        },
+        "data_description": {
+          "stt_entity": "Puste: przez serwer Wyoming usługi."
         }
       }
     },

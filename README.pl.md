@@ -49,6 +49,26 @@ HA: wynik w tym samym przebiegu pipeline'u
   test `test_pipeline_passes_speaker_from_stt_to_agent`). Tekst wpisany ręcznie nie ma
   mówcy.
 
+### Bez Whispera: opakowanie innej zamiany mowy na tekst (np. Home Assistant Cloud)
+
+Jeśli tekst ma nadal robić Home Assistant (Home Assistant Cloud albo dowolna inna encja zamiany
+mowy na tekst), usługa może tylko rozpoznawać mówcę:
+
+```
+satelita ──dźwięk──▶ HA: STT „Mowa na tekst z mówcą"
+                         ├─ dźwięk na bieżąco ─▶ opakowana encja (np. stt.home_assistant_cloud) ─▶ tekst
+                         └─ ten sam dźwięk + tekst ─▶ wyoming-speaker-id POST /api/utterance ─▶ mówca
+```
+
+1. Opcja dodatku **upstream**: `none` (kontener: bez `SPEAKER_ID_UPSTREAM`).
+2. Opcje integracji → **Zamiana mowy na tekst** → wybierz encję do opakowania. Puste = serwer
+   Wyoming jak dotąd.
+
+Nagrywanie wzorców, kalibracja, „Agent z mówcą" i czujniki działają tak samo; tekst wypowiedzi
+pochodzi z opakowanej encji (wypowiedź bez słów nie jest próbką głosu). Mówca jest rozpoznawany
+po nadejściu tekstu, co dodaje czas liczenia wektora (ułamek sekundy na CPU). Gdy usługa jest
+nieosiągalna, tekst i tak przechodzi, tylko bez mówcy.
+
 **Sprawdzone w praktyce:** u autora usługa działa na co dzień na **NVIDIA Jetson AGX Orin 64 GB**,
 jako kontener obok faster-whisper, dla całej rodziny i 7 satelit, i działa bardzo dobrze.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `POST /api/utterance?text=...` (body: WAV): an utterance transcribed elsewhere (e.g. by a
+  speech-to-text entity of Home Assistant) goes the same way as a transcript through the proxy -
+  identification, the last utterance, an active enrollment - and the answer holds the same
+  speaker fields.
+- The upstream is optional: option `upstream: none` (or no `SPEAKER_ID_UPSTREAM`). Without it the
+  Wyoming port describes no ASR program and answers `transcribe` with the error `no-upstream`.
+
 ## 0.4.0 - 2026-12-05
 
 - No changes in the service; the version follows the integration 0.4.0 (French recording

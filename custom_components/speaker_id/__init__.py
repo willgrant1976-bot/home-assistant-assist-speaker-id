@@ -30,6 +30,7 @@ from .const import (
     CONF_API_TOKEN,
     CONF_PEOPLE,
     CONF_PROBABLE_THRESHOLD,
+    CONF_STT_ENTITY,
     DEFAULT_PROBABLE_THRESHOLD,
     DEFAULT_SAMPLES,
     DOMAIN,
@@ -96,11 +97,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpeakerIdConfigEntry) ->
         info = await client.describe()
     except SpeakerIdError as err:
         raise ConfigEntryNotReady(str(err)) from err
-    if not info.asr:
-        raise ConfigEntryNotReady("the service reports no speech-to-text program")
-    asr = info.asr[0]
-    languages = sorted({lang for m in asr.models if m.installed for lang in m.languages})
-    entry.runtime_data = RuntimeData(client, asr.name, languages)
+    if stt_entity := entry.options.get(CONF_STT_ENTITY):
+        # Home Assistant transcribes (e.g. Home Assistant Cloud); languages come from that entity
+        entry.runtime_data = RuntimeData(client, stt_entity, [])
+    elif info.asr:
+        asr = info.asr[0]
+        languages = sorted({lang for m in asr.models if m.installed for lang in m.languages})
+        entry.runtime_data = RuntimeData(client, asr.name, languages)
+    else:
+        # a service without upstream, no entity to wrap chosen yet: speech to text stays
+        # unavailable until one is picked in the options (the rest works)
+        _LOGGER.warning(
+            "The service has no speech-to-text program: pick a speech-to-text entity to wrap "
+            "in the options of Assist Speaker ID"
+        )
+        entry.runtime_data = RuntimeData(client, "", [])
     _migrate_entity_ids(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_updated))

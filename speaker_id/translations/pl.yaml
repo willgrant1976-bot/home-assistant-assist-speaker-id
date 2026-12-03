@@ -3,7 +3,8 @@ configuration:
     name: Serwer zamiany mowy na tekst
     description: >-
       Serwer Wyoming, któremu przekazywany jest dźwięk, np. tcp://core-whisper:10300
-      (dodatek Whisper) albo tcp://192.168.1.10:10300.
+      (dodatek Whisper) albo tcp://192.168.1.10:10300. `none`, gdy tekst robi Home Assistant:
+      integracja opakowuje wtedy encję zamiany mowy na tekst (np. Home Assistant Cloud).
   threshold:
     name: Próg rozpoznania
     description: >-
