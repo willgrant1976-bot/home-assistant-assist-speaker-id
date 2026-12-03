@@ -55,7 +55,8 @@
         "title": "Assist Speaker ID",
         "menu_options": {
           "people": "Agent and people",
-          "thresholds": "Recognition thresholds"
+          "thresholds": "Recognition thresholds",
+          "speech_to_text": "Speech to text"
         }
       },
       "thresholds": {
@@ -72,6 +73,16 @@
           "margin": "How much the best person must beat the second one (0.05 = 5 points). Larger for similar voices, e.g. siblings.",
           "min_speech": "Shorter utterances are always \"unknown\": too little speech to recognise a voice.",
           "probable_threshold": "An unrecognized voice with at least this similarity is reported as \"probably Anna\" (sensor attributes probable_person and probable_user_id, Assist Router answers \"I think it is Anna\"). Never runs as that person's user."
+        }
+      },
+      "speech_to_text": {
+        "title": "Speech to text",
+        "description": "Without an entity here, the Assist Speaker ID service transcribes through its own Wyoming server (e.g. Whisper). Pick a speech-to-text entity of Home Assistant (e.g. Home Assistant Cloud) to let it transcribe instead: the audio goes to that entity, the service only recognizes the speaker (add-on option `upstream: none`).",
+        "data": {
+          "stt_entity": "Speech-to-text entity to wrap"
+        },
+        "data_description": {
+          "stt_entity": "Empty: through the service's Wyoming upstream."
         }
       }
     },

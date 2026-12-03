@@ -28,7 +28,7 @@ options:
   threads: 2
   debug: false
 schema:
-  upstream: match(^tcp://[^:/]+:[0-9]+$)
+  upstream: match(^(tcp://[^:/]+:[0-9]+|none)$)
   threshold: float(0,1)
   margin: float(0,0.5)
   min_speech: float(0.3,5)

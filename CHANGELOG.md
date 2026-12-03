@@ -3,6 +3,19 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
 
+## [Unreleased]
+
+### Added
+- **Wrapping a speech-to-text entity of Home Assistant** (e.g. Home Assistant Cloud) instead of
+  a Wyoming upstream: options → **Speech to text**. The audio streams to that entity as before
+  and is kept; the utterance and its text then go to the service, which recognizes the speaker.
+  Enrollment, calibration, "Agent with speaker" and the sensors work unchanged. If speaker
+  recognition fails, the transcript still goes through. Needs the add-on with `/api/utterance`.
+
+### Changed
+- The integration sets up with a service that has no upstream ASR (`upstream: none`); its speech
+  to text stays unavailable until an entity to wrap is chosen.
+
 ## [0.3.1] - 2026-11-19
 
 ### Fixed

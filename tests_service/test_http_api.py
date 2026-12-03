@@ -174,3 +174,41 @@ async def test_rebuild_api(api: TestClient, service: SpeakerService) -> None:
     report = await (await api.post("/api/rebuild")).json()
 
     assert report["speakers"]["tosia"] == {"rebuilt": 1, "without_recording": 0, "kept": 0}
+
+
+async def test_utterance_identifies_like_a_transcript(api: TestClient) -> None:
+    """Text from an HA speech-to-text entity, audio here: the same speaker fields."""
+    await api.put("/api/speakers/ania", json={"name": "Ania"})
+    for seed in range(3):
+        await api.post("/api/speakers/ania/samples", data=to_wav(voice(230, seed=seed)))
+
+    resp = await api.post(
+        "/api/utterance", params={"text": "what's on today"}, data=to_wav(voice(230, seed=9))
+    )
+    result = await resp.json()
+    last = await (await api.get("/api/last")).json()
+
+    assert resp.status == 200
+    assert result["speaker"] == "ania" and result["speaker_name"] == "Ania"
+    assert result["speech_seconds"] > 1.5 and "enrollment" not in result
+    assert last["text"] == "what's on today" and last["speaker"] == "ania"
+
+
+async def test_utterance_feeds_enrollment_only_with_words(api: TestClient) -> None:
+    await api.post("/api/enrollment", json={"speaker": "carrie", "name": "Carrie", "count": 2})
+
+    noise = await (
+        await api.post("/api/utterance", params={"text": ""}, data=to_wav(voice(260, seed=1)))
+    ).json()
+    first = await (
+        await api.post("/api/utterance", params={"text": "hello"}, data=to_wav(voice(260)))
+    ).json()
+
+    assert noise["enrollment"]["rejected"] == "no_text" and noise["enrollment"]["done"] == 0
+    assert first["enrollment"]["done"] == 1 and "rejected" not in first["enrollment"]
+
+
+async def test_utterance_too_short_is_unknown(api: TestClient) -> None:
+    resp = await api.post("/api/utterance", params={"text": "hi"}, data=to_wav(voice(230, 0.4)))
+    result = await resp.json()
+    assert resp.status == 200 and result["speaker"] is None

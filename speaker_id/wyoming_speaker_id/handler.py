@@ -21,6 +21,7 @@ from typing import Any
 from wyoming.asr import Transcribe, Transcript
 from wyoming.audio import AudioChunk, AudioStart, AudioStop
 from wyoming.client import AsyncClient
+from wyoming.error import Error
 from wyoming.event import Event
 from wyoming.info import Describe, Info
 from wyoming.server import AsyncEventHandler
@@ -33,6 +34,7 @@ _LOGGER = logging.getLogger(__name__)
 
 UPSTREAM_TIMEOUT = 60.0
 NAME_SUFFIX = " + speaker-id"
+NO_UPSTREAM = "no upstream ASR - the integration wraps a speech-to-text entity of Home Assistant"
 
 
 def describe_info(upstream: Event) -> Event:
@@ -59,6 +61,11 @@ class SpeakerIdHandler(AsyncEventHandler):
     async def handle_event(self, event: Event) -> bool:
         if Describe.is_type(event.type):
             await self.write_event(await self._describe())
+            return True
+        if self.service.settings.upstream is None:
+            # no proxy: Home Assistant transcribes and sends utterances to /api/utterance
+            if Transcribe.is_type(event.type):
+                await self.write_event(Error(text=NO_UPSTREAM, code="no-upstream").event())
             return True
         if Transcribe.is_type(event.type) or (
             AudioStart.is_type(event.type) and self._upstream is None
@@ -101,6 +108,8 @@ class SpeakerIdHandler(AsyncEventHandler):
             cached = self.service.cached_info()
             if cached is not None:
                 return cached
+            if self.service.settings.upstream is None:
+                return Info().event()  # no ASR programs of its own
             client = AsyncClient.from_uri(self.service.settings.upstream)
             await client.connect()
             try:

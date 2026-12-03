@@ -241,3 +241,21 @@ async def test_second_series_counts_all_samples(proxy: int, service: SpeakerServ
 
     assert first.data["enrollment"]["total"] == 4
     assert first.data["enrollment"]["target"] == 5
+
+
+async def test_without_upstream_wyoming_answers_without_asr(service: SpeakerService) -> None:
+    """Upstream "none": HA transcribes; Wyoming still describes and refuses to transcribe."""
+    service.settings.upstream = None
+    port = free_port()
+    server = AsyncTcpServer("127.0.0.1", port)
+    await server.start(partial(SpeakerIdHandler, service=service))
+    try:
+        async with AsyncTcpClient("127.0.0.1", port) as client:
+            await client.write_event(Describe().event())
+            info = Info.from_event(await asyncio.wait_for(client.read_event(), 5))
+            await client.write_event(Transcribe(language="en").event())
+            error = await asyncio.wait_for(client.read_event(), 5)
+    finally:
+        await server.stop()
+    assert info.asr == []
+    assert error.type == "error" and error.data["code"] == "no-upstream"

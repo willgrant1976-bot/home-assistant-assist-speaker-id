@@ -82,12 +82,32 @@ class SpeakerIdClient:
         wav = await self.api("GET", "last.wav", raw=True)
         return wav, float(info.get("age_seconds", 0.0))
 
-    async def api(self, method: str, path: str, json: Any = None, raw: bool = False) -> Any:
+    async def utterance(self, wav: bytes, text: str) -> dict[str, Any]:
+        """Who spoke an utterance transcribed by Home Assistant: the transcript's speaker fields."""
+        return await self.api("POST", "utterance", data=wav, params={"text": text})
+
+    async def api(
+        self,
+        method: str,
+        path: str,
+        json: Any = None,
+        raw: bool = False,
+        data: bytes | None = None,
+        params: dict[str, str] | None = None,
+    ) -> Any:
         headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        if data is not None:
+            headers["Content-Type"] = "audio/wav"
         url = f"http://{self.host}:{self.api_port}/api/{path}"
         try:
             async with self.session.request(
-                method, url, json=json, headers=headers, timeout=aiohttp.ClientTimeout(TIMEOUT)
+                method,
+                url,
+                json=json,
+                data=data,
+                params=params,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(TIMEOUT),
             ) as resp:
                 if resp.status == 404 and path.startswith("last"):
                     raise LookupError("no utterance in the last 10 minutes")
