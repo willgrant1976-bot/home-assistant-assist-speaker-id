@@ -63,7 +63,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--upstream",
         default=env("SPEAKER_ID_UPSTREAM"),
-        help="Wyoming ASR server to forward to, e.g. tcp://whisper:10300",
+        help="Wyoming ASR server to forward to, e.g. tcp://whisper:10300; leave it out when "
+        "Home Assistant transcribes (the integration wraps a speech-to-text entity)",
     )
     parser.add_argument("--http-host", default=env("SPEAKER_ID_HTTP_HOST", "0.0.0.0"))
     parser.add_argument("--http-port", type=int, default=int(env("SPEAKER_ID_HTTP_PORT", "10351")))
@@ -83,8 +84,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--debug", action="store_true", default=env("SPEAKER_ID_DEBUG") == "1")
     args = parser.parse_args()
-    if not args.upstream:
-        parser.error("--upstream (or SPEAKER_ID_UPSTREAM) is required")
+    if args.upstream in ("", "none"):
+        args.upstream = None
     return args
 
 
@@ -117,7 +118,7 @@ async def run(args: argparse.Namespace) -> None:
         "wyoming-speaker-id %s: %s -> %s, model %s (%d dims), %d speaker(s), HTTP :%d",
         __version__,
         args.uri,
-        args.upstream,
+        args.upstream or "no upstream (HA speech to text)",
         embedder.model,
         embedder.dim,
         len(store.speakers),

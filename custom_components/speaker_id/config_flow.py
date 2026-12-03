@@ -22,10 +22,12 @@ from .const import (
     CONF_PROBABLE_THRESHOLD,
     CONF_PROMPT,
     CONF_SET_USER,
+    CONF_STT_ENTITY,
     DEFAULT_API_PORT,
     DEFAULT_PORT,
     DEFAULT_PROBABLE_THRESHOLD,
     DOMAIN,
+    ENTITY_IDS,
     prompt_for,
 )
 
@@ -62,7 +64,10 @@ class SpeakerIdConfigFlow(ConfigFlow, domain=DOMAIN):
         except SpeakerIdError as err:
             _LOGGER.warning("Assist Speaker ID service check failed: %s", err)
             return "invalid_auth" if "HTTP 401" in str(err) else "cannot_connect"
-        return None if info.asr else "no_asr"
+        if not info.asr:
+            # fine: the integration then wraps a speech-to-text entity of Home Assistant
+            _LOGGER.info("The service has no upstream ASR - pick a speech-to-text entity to wrap")
+        return None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -140,7 +145,34 @@ class SpeakerIdOptionsFlow(OptionsFlow):
     """Menu: agent and people (HA options) / recognition thresholds (stored in the service)."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["people", "thresholds"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["people", "thresholds", "speech_to_text"]
+        )
+
+    async def async_step_speech_to_text(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Transcribe through the service's Wyoming upstream, or wrap an HA STT entity."""
+        if user_input is not None:
+            options = {k: v for k, v in self.config_entry.options.items() if k != CONF_STT_ENTITY}
+            if user_input.get(CONF_STT_ENTITY):
+                options[CONF_STT_ENTITY] = user_input[CONF_STT_ENTITY]
+            return self.async_create_entry(data=options)
+        own = ENTITY_IDS["stt"]
+        others = [
+            state.entity_id for state in self.hass.states.async_all("stt") if state.entity_id != own
+        ]
+        fields = {
+            vol.Optional(CONF_STT_ENTITY): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="stt", include_entities=others)
+            )
+        }
+        return self.async_show_form(
+            step_id="speech_to_text",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(fields), dict(self.config_entry.options)
+            ),
+        )
 
     @property
     def _probable_threshold(self) -> float:
@@ -221,7 +253,11 @@ class SpeakerIdOptionsFlow(OptionsFlow):
         if user_input is not None:
             people = {voices[k]: v for k, v in user_input.items() if k in voices and v}
             options = {k: v for k, v in user_input.items() if k not in voices}
-            kept = {k: v for k, v in entry.options.items() if k == CONF_PROBABLE_THRESHOLD}
+            kept = {
+                k: v
+                for k, v in entry.options.items()
+                if k in (CONF_PROBABLE_THRESHOLD, CONF_STT_ENTITY)
+            }
             return self.async_create_entry(data={**kept, **options, CONF_PEOPLE: people})
 
         current = entry.options
