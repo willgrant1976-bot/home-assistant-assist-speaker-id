@@ -44,11 +44,15 @@
         "data": {
           "agent_id": "Agent konwersacji, któremu przekazywać polecenia",
           "prompt": "Linia dopisywana do promptu systemowego agenta",
-          "set_user": "Wykonuj polecenia jako użytkownik HA mówcy"
+          "set_user": "Wykonuj polecenia jako użytkownik HA mówcy",
+          "speaker_in": "Gdzie agent dostaje mówcę",
+          "unknown_line": "Mów agentowi, gdy głosu nie rozpoznano"
         },
         "data_description": {
           "prompt": "Np. „Pyta: {name}.” - tylko dla agenta „Agent z mówcą”. Assist Router czyta mówcę sam.",
-          "set_user": "Polecenie wykonuje się z uprawnieniami użytkownika HA przypisanej osoby."
+          "set_user": "Polecenie wykonuje się z uprawnieniami użytkownika HA przypisanej osoby.",
+          "speaker_in": "„Prompt systemowy” dodaje linię do instrukcji agenta. „Przed wypowiedzią” stawia ją przed tekstem jako „[Pyta: Anna.] ...” - instrukcje są wtedy takie same przez całą rozmowę, czego potrzebują agenci LLM z cache'owaniem promptu lub myśleniem, gdy osoby mówią na zmianę.",
+          "unknown_line": "Dodaje „Nie rozpoznano głosu mówiącego.” (albo że wypowiedź była za krótka) - np. żeby agent uważał na głos z telewizora."
         }
       },
       "init": {
@@ -280,6 +284,14 @@
     },
     "choose_satellite": {
       "message": "Wybierz satelitę, która poprowadzi nagrywanie (Satelita)."
+    }
+  },
+  "selector": {
+    "speaker_in": {
+      "options": {
+        "prompt": "Prompt systemowy",
+        "message": "Przed wypowiedzią"
+      }
     }
   }
 }

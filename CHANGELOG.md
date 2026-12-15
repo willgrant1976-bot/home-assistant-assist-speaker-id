@@ -6,6 +6,14 @@ Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
+- **"Agent with speaker": the speaker line before the request** (options → Agent and people →
+  where the agent gets the speaker): `[The person speaking is Anna.] ...` instead of the
+  system prompt, which then stays the same for the whole conversation. Anthropic agents with
+  extended thinking rejected a conversation in which two people took turns ("Invalid
+  `signature` in `thinking` block ... The `system` prompt differs"); prompt caching works
+  across speakers too. Default unchanged (system prompt).
+- **Tell the agent when the voice was not recognized** (option, off by default): a line for
+  speech nobody's voice matched, and a different one for too little speech.
 - **Wrapping a speech-to-text entity of Home Assistant** (e.g. Home Assistant Cloud) instead of
   a Wyoming upstream: options → **Speech to text**. The audio streams to that entity as before
   and is kept; the utterance and its text then go to the service, which recognizes the speaker.

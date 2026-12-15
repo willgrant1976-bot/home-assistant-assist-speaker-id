@@ -44,11 +44,15 @@
         "data": {
           "agent_id": "Conversation agent to pass requests to",
           "prompt": "Line added to the agent's system prompt",
-          "set_user": "Run requests as the speaker's Home Assistant user"
+          "set_user": "Run requests as the speaker's Home Assistant user",
+          "speaker_in": "Where the agent gets the speaker",
+          "unknown_line": "Tell the agent when the voice was not recognized"
         },
         "data_description": {
           "prompt": "E.g. \"The person speaking is {name}.\" - only for the \"Agent with speaker\".",
-          "set_user": "The request runs with the permissions of the linked person's Home Assistant user."
+          "set_user": "The request runs with the permissions of the linked person's Home Assistant user.",
+          "speaker_in": "\"System prompt\" adds the line to the agent's instructions. \"Before the request\" puts it in front of the request text as \"[The person speaking is Anna.] ...\" - the instructions then stay the same for the whole conversation, which LLM agents with prompt caching or thinking need when people take turns.",
+          "unknown_line": "Adds \"The speaker's voice was not recognized.\" (or that the request was too short) - e.g. so that the agent is careful with a voice from the TV."
         }
       },
       "init": {
@@ -280,6 +284,14 @@
     },
     "choose_satellite": {
       "message": "Choose the satellite that guides the recording (Satellite)."
+    }
+  },
+  "selector": {
+    "speaker_in": {
+      "options": {
+        "prompt": "System prompt",
+        "message": "Before the request"
+      }
     }
   }
 }

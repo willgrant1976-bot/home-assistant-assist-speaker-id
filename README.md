@@ -190,7 +190,17 @@ The integration options (Configure) are a menu with two entries:
   - linking every enrolled voice to an HA person (`person.*`);
   - the agent that "Agent with speaker" passes requests to;
   - the prompt line (by default in the HA language, e.g. `The person speaking is {name}.`);
-  - whether to run requests as the speaker's HA user (`context.user_id`).
+  - whether to run requests as the speaker's HA user (`context.user_id`);
+  - **where the agent gets the speaker:** in the system prompt (default) or **before the
+    request** as `[The person speaking is Anna.] what's on today` - the system prompt then
+    stays the same for the whole conversation. LLM agents with prompt caching or extended
+    thinking (e.g. Anthropic) bind earlier turns to the exact system prompt; with the line in
+    the system prompt, two people taking turns in one conversation change it and the
+    request can fail;
+  - **tell the agent when the voice was not recognized** (off by default): "The speaker's
+    voice was not recognized." or "The request was too short to recognize who is
+    speaking." - e.g. so that the agent is careful with a voice from the TV. Typed text gets
+    no line.
 - **Recognition thresholds:** shared threshold, margin, minimum speech and each person's
   threshold. Saved in the service and effective immediately, without a restart (what the
   numbers mean: [How to read scores and thresholds](#how-to-read-scores-and-thresholds)).

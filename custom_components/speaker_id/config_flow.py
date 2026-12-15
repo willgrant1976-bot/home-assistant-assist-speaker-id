@@ -22,12 +22,16 @@ from .const import (
     CONF_PROBABLE_THRESHOLD,
     CONF_PROMPT,
     CONF_SET_USER,
+    CONF_SPEAKER_IN,
     CONF_STT_ENTITY,
+    CONF_UNKNOWN_LINE,
     DEFAULT_API_PORT,
     DEFAULT_PORT,
     DEFAULT_PROBABLE_THRESHOLD,
     DOMAIN,
     ENTITY_IDS,
+    SPEAKER_IN_MESSAGE,
+    SPEAKER_IN_PROMPT,
     prompt_for,
 )
 
@@ -266,6 +270,13 @@ class SpeakerIdOptionsFlow(OptionsFlow):
             vol.Optional(CONF_AGENT): selector.ConversationAgentSelector(),
             vol.Optional(CONF_PROMPT): str,
             vol.Optional(CONF_SET_USER, default=False): bool,
+            vol.Optional(CONF_SPEAKER_IN, default=SPEAKER_IN_PROMPT): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[SPEAKER_IN_PROMPT, SPEAKER_IN_MESSAGE],
+                    translation_key=CONF_SPEAKER_IN,
+                )
+            ),
+            vol.Optional(CONF_UNKNOWN_LINE, default=False): bool,
         }
         for key in voices:
             fields[vol.Optional(key)] = selector.EntitySelector(

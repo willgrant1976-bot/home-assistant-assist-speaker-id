@@ -26,6 +26,36 @@ PROBABLE_PROMPTS = {
 }
 
 
+# told to the agent when there was speech, but no voice was recognized (the option
+# "unknown_line"): a voice nobody enrolled, e.g. a guest or the TV; or too little speech
+UNKNOWN_PROMPTS = {
+    "pl": "Nie rozpoznano głosu mówiącego.",
+    "en": "The speaker's voice was not recognized.",
+}
+SHORT_PROMPTS = {
+    "pl": "Wypowiedź była za krótka, żeby rozpoznać, kto mówi.",
+    "en": "The request was too short to recognize who is speaking.",
+}
+
+# where the agent gets the speaker line (option "speaker_in"):
+# "prompt" - the extra system prompt (default); "message" - in front of the request text,
+# so the system prompt stays the same for the whole conversation (LLM features such as
+# prompt caching and extended thinking bind earlier turns to the exact system prompt)
+CONF_SPEAKER_IN = "speaker_in"
+CONF_UNKNOWN_LINE = "unknown_line"
+SPEAKER_IN_PROMPT = "prompt"
+SPEAKER_IN_MESSAGE = "message"
+
+
+def _for_language(table: dict[str, str], language: str | None) -> str:
+    return table.get((language or "en").split("-")[0], table["en"])
+
+
+def unknown_prompt(language: str | None, reason: str = "") -> str:
+    table = SHORT_PROMPTS if reason.startswith("too short") else UNKNOWN_PROMPTS
+    return _for_language(table, language)
+
+
 def default_prompt(language: str | None) -> str:
     return PROMPTS.get((language or "en").split("-")[0], PROMPTS["en"])
 
