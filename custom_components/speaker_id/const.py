@@ -34,6 +34,15 @@ UNKNOWN_PROMPTS = {
 }
 
 
+# where the agent gets the speaker line (option "speaker_in"): "prompt" - the extra system
+# prompt (default); "message" - in front of the request text, so the system prompt stays the
+# same for the whole conversation (LLM features such as prompt caching and extended thinking
+# bind earlier turns to the exact system prompt, which otherwise changes with the speaker)
+CONF_SPEAKER_IN = "speaker_in"
+SPEAKER_IN_PROMPT = "prompt"
+SPEAKER_IN_MESSAGE = "message"
+
+
 def default_prompt(language: str | None) -> str:
     return PROMPTS.get((language or "en").split("-")[0], PROMPTS["en"])
 

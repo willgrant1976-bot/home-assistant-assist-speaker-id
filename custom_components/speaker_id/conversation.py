@@ -4,6 +4,11 @@ Pipelines use "Assist Speaker ID" as their conversation agent; it adds a line li
 person speaking is Anna." to the extra system prompt (LLM agents read it), optionally
 runs the request as that person's Home Assistant user, and passes everything on to
 the configured agent. A probable speaker (not certain) only gets a "probably Anna" line.
+
+With the option "speaker_in: message" the line goes in front of the request text as
+"[The person speaking is Anna.] ..." instead, and the system prompt stays unchanged:
+LLM features such as prompt caching and extended thinking bind earlier turns of a
+conversation to the exact system prompt, which changes with the speaker otherwise.
 """
 
 from __future__ import annotations
@@ -22,7 +27,9 @@ from .const import (
     CONF_AGENT,
     CONF_PROMPT,
     CONF_SET_USER,
+    CONF_SPEAKER_IN,
     ENTITY_IDS,
+    SPEAKER_IN_MESSAGE,
     probable_prompt,
     prompt_for,
     unknown_prompt,
@@ -86,11 +93,12 @@ class SpeakerIdAgent(conversation.ConversationEntity):
         target = self._target()
         context = user_input.context
         prompt = user_input.extra_system_prompt
+        text = user_input.text
         speaker = CURRENT.get()
+        line: str | None = None
         if speaker is not None and speaker.speaker:
             template = prompt_for(options.get(CONF_PROMPT), self.hass.config.language)
             line = template.format(name=speaker.name or speaker.speaker)
-            prompt = f"{prompt}\n{line}" if prompt else line
             if options.get(CONF_SET_USER) and speaker.user_id and not context.user_id:
                 context = Context(user_id=speaker.user_id, parent_id=context.id)
         elif speaker is not None and speaker.probable:
@@ -98,13 +106,17 @@ class SpeakerIdAgent(conversation.ConversationEntity):
             line = probable_prompt(self.hass.config.language).format(
                 name=speaker.probable_name or speaker.probable
             )
-            prompt = f"{prompt}\n{line}" if prompt else line
         elif speaker is not None:
             line = unknown_prompt(self.hass.config.language)
-            prompt = f"{prompt}\n{line}" if prompt else line
+        if line is not None:
+            if options.get(CONF_SPEAKER_IN) == SPEAKER_IN_MESSAGE:
+                # the system prompt stays the same for the whole conversation
+                text = f"[{line}] {text}"
+            else:
+                prompt = f"{prompt}\n{line}" if prompt else line
         return await conversation.async_converse(
             self.hass,
-            user_input.text,
+            text,
             user_input.conversation_id,
             context,
             language=user_input.language,

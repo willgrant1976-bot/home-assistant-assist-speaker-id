@@ -3,6 +3,16 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [SemVer](https://semver.org/).
 Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
 
+## [Unreleased]
+
+### Added
+- **"Agent with speaker": the speaker line before the request** (options → Agent and people →
+  where the agent gets the speaker): `[The person speaking is Anna.] ...` instead of the
+  system prompt, which then stays the same for the whole conversation. With extended
+  thinking, Anthropic rejected a conversation in which two people took turns ("Invalid
+  `signature` in `thinking` block ... The `system` prompt differs"); prompt caching now works
+  across speakers too. The default is unchanged (system prompt).
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
