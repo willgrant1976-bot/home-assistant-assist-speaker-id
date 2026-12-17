@@ -8,6 +8,11 @@
   speaker fields.
 - The upstream is optional: option `upstream: none` (or no `SPEAKER_ID_UPSTREAM`). Without it the
   Wyoming port describes no ASR program and answers `transcribe` with the error `no-upstream`.
+- The speaker model is verified against its pinned SHA-256: the image build fails on a corrupted
+  or tampered download (`MODEL_SHA256` build argument), and at start the service refuses a known
+  model file that doesn't match. A downloaded model is checked before it is kept; a kept one that
+  no longer matches is downloaded again once. Your own model file (no pinned checksum) is used as
+  it is, with a warning in the log.
 
 ## 0.4.0 - 2026-12-05
 

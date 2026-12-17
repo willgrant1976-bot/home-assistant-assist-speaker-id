@@ -14,7 +14,7 @@ from aiohttp import web
 from wyoming.server import AsyncServer
 
 from . import __version__, supervisor
-from .embedder import DEFAULT_MODEL, Embedder, ensure_model
+from .embedder import DEFAULT_MODEL, Embedder, ensure_model, verify_model
 from .handler import SpeakerIdHandler
 from .http_api import build_app
 from .service import Settings, SpeakerService
@@ -92,7 +92,11 @@ def parse_args() -> argparse.Namespace:
 async def run(args: argparse.Namespace) -> None:
     # model baked into the image (/models) or downloaded once into the data directory
     built_in = Path(os.environ.get("SPEAKER_ID_MODELS", "/models")) / Path(args.model).name
-    model = built_in if built_in.is_file() else ensure_model(args.model, args.data_dir / "models")
+    # (both verified against the pinned SHA-256 of known models)
+    if built_in.is_file():
+        model = verify_model(built_in)
+    else:
+        model = ensure_model(args.model, args.data_dir / "models")
     embedder = Embedder(model, args.threads)
     store = SpeakerStore(
         args.data_dir / "speakers.json", args.threshold, args.margin, args.min_speech
