@@ -160,6 +160,7 @@ class SpeakerIdHandler(AsyncEventHandler):
                 except Exception:  # identification must never break transcription
                     _LOGGER.exception("Speaker identification failed")
                     extra = {"speaker": None, "speaker_reason": "error"}
+                    self.service.stats.count(None, "error")
                 await self.write_event(augment(event, extra))
                 return
         finally:

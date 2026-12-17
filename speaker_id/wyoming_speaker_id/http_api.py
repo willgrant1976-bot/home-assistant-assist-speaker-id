@@ -20,6 +20,11 @@ POST   /api/utterance?text=...           body: WAV of one utterance transcribed 
                                          proxied transcript gets; feeds an active enrollment
 POST   /api/calibrate[?apply=1]          threshold report (and apply it)
 POST   /api/rebuild                      embed all samples again from their recordings
+GET    /api/quality                      every sample with its warnings (clipped, quiet, unlike
+                                         the speaker's other samples, sounds like somebody else)
+DELETE /api/recordings[?speaker=id]      delete saved recordings, keep the voiceprints
+GET    /api/stats                        recognition counts since the last reset (no audio/text)
+DELETE /api/stats                        reset them (answers the counts before the reset)
 """
 
 from __future__ import annotations
@@ -137,13 +142,25 @@ def build_app(service: SpeakerService, token: str | None) -> web.Application:
         speaker_id = speaker_or_404(request)
         embedding, seconds, audio = await embedding_of_wav(request)
         score = store.add_sample(speaker_id, embedding, seconds, audio=audio)
-        return web.json_response({**store.speakers[speaker_id].summary(), "score": score})
+        return web.json_response(
+            {
+                **store.speakers[speaker_id].summary(),
+                "score": score,
+                "issues": store.sample_issues(speaker_id),
+            }
+        )
 
     @routes.post("/api/speakers/{id}/samples/last")
     async def add_last(request: web.Request) -> web.Response:
         speaker_id = speaker_or_404(request)
         score = service.add_last_as_sample(speaker_id)
-        return web.json_response({**store.speakers[speaker_id].summary(), "score": score})
+        return web.json_response(
+            {
+                **store.speakers[speaker_id].summary(),
+                "score": score,
+                "issues": store.sample_issues(speaker_id),
+            }
+        )
 
     @routes.delete("/api/speakers/{id}/samples/{n}")
     async def delete_sample(request: web.Request) -> web.Response:
@@ -221,6 +238,30 @@ def build_app(service: SpeakerService, token: str | None) -> web.Application:
         )
         _LOGGER.info("Voiceprints rebuilt from recordings: %s", report)
         return web.json_response({"speakers": report})
+
+    @routes.get("/api/quality")
+    async def quality(_: web.Request) -> web.Response:
+        loop = asyncio.get_running_loop()
+        # samples saved before the audio checks existed are checked from their recordings
+        await loop.run_in_executor(None, store.check_recordings, service.settings.max_speech)
+        return web.json_response(await loop.run_in_executor(None, store.quality))
+
+    @routes.delete("/api/recordings")
+    async def delete_recordings(request: web.Request) -> web.Response:
+        speaker_id = request.query.get("speaker") or None
+        if speaker_id is not None and speaker_id not in store.speakers:
+            raise web.HTTPNotFound(text=f"unknown speaker {speaker_id}")
+        deleted = store.delete_recordings(speaker_id)
+        _LOGGER.info("Recordings deleted (voiceprints kept): %s", deleted)
+        return web.json_response({"deleted": deleted})
+
+    @routes.get("/api/stats")
+    async def stats(_: web.Request) -> web.Response:
+        return web.json_response(service.stats.to_dict())
+
+    @routes.delete("/api/stats")
+    async def reset_stats(_: web.Request) -> web.Response:
+        return web.json_response({"before_reset": service.stats.reset()})
 
     app.add_routes(routes)
     return app
