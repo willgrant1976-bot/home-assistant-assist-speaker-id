@@ -125,6 +125,9 @@
           "overlap": "Voix trop proches",
           "no_voices": "Aucune voix"
         }
+      },
+      "recognition": {
+        "name": "Reconnues"
       }
     },
     "select": {
@@ -274,6 +277,30 @@
     "rebuild_voiceprints": {
       "name": "Recalculer les empreintes vocales",
       "description": "Recalcule chaque échantillon à partir de son enregistrement (par exemple après un changement de modèle). Les échantillons sans enregistrement gardent leur empreinte."
+    },
+    "check_quality": {
+      "name": "Vérifier la qualité des échantillons",
+      "description": "Liste chaque échantillon de voix avec ses avertissements : son saturé ou très faible, différent des autres échantillons de la personne, ou ressemblant davantage à quelqu'un d'autre. Rien n'est modifié - supprimez un échantillon signalé et réenregistrez-le si vous le souhaitez."
+    },
+    "delete_recordings": {
+      "name": "Supprimer les enregistrements",
+      "description": "Supprime les enregistrements de voix et conserve les empreintes vocales, la reconnaissance fonctionne donc comme avant. Sans enregistrements, les empreintes ne peuvent plus être recalculées (par exemple pour un autre modèle). Les copies dans les sauvegardes antérieures ne sont pas supprimées.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Seulement les enregistrements de ce locuteur (vide : tout le monde)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Statistiques de reconnaissance",
+      "description": "Combien de demandes ont été reconnues par personne, et combien étaient inconnues, ambiguës, trop courtes ou en erreur - des nombres uniquement.",
+      "fields": {
+        "reset": {
+          "name": "Réinitialiser",
+          "description": "Recommencer le comptage (renvoie les nombres avant la réinitialisation)"
+        }
+      }
     }
   },
   "exceptions": {

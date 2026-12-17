@@ -325,6 +325,9 @@ in the integration's options. The actions below do the same, e.g. in automations
 | `speaker_id.reset_speaker` | deletes all samples and recordings of a person (and their own threshold), keeps the person - enrollment starts over |
 | `speaker_id.rebuild_voiceprints` | computes every sample again from its saved recording (e.g. after a model change); samples without a recording stay as they are |
 | `speaker_id.set_speaker` / `delete_speaker` / `list_speakers` | name and own threshold / delete a voiceprint with its recordings / list (samples, recordings) |
+| `speaker_id.check_quality` | every sample with its warnings - changes nothing (see below) |
+| `speaker_id.delete_recordings` | deletes the saved recordings (of `speaker`, or everybody's) and **keeps the voiceprints**: recognition works as before, but `rebuild_voiceprints` and the audio checks can no longer use them |
+| `speaker_id.recognition_statistics` | counts since the last reset (with `reset: true` starts again) - see the **Recognized** sensor |
 
 **Tips:**
 - Record through the satellites and from the distance a household member usually speaks from.
@@ -339,6 +342,29 @@ in the integration's options. The actions below do the same, e.g. in automations
   (`/data/recordings/<person>/`, ~0.2 MB per sample) until `reset_speaker` or
   `delete_speaker`, so voiceprints can be built again later (`rebuild_voiceprints`). Samples
   from versions before 0.2.0 have no recording.
+
+### Sample quality (warnings only)
+
+Every new sample is checked, and `speaker_id.check_quality` lists all of them (older samples are
+checked from their recordings the first time). **Nothing is ever refused or changed** - a
+flagged sample is worth a look: delete it (`DELETE /api/speakers/{id}/samples/{n}`) and record
+another one if it is really bad.
+
+| Warning | Meaning |
+|---|---|
+| `clipped` | the recording is distorted (too loud or too close to the microphone) |
+| `quiet` | very quiet speech (below about -42 dBFS). A soft voice is fine - this is only a hint, e.g. to record closer to the satellite |
+| `unlike_own_samples` | far below the person's other samples (from 5 samples on): noise, someone else talking, the TV |
+| `sounds_like_other_speaker` | closer to another person's voiceprint than to its own (from 3 samples on): probably recorded for the wrong person |
+
+### Recognition statistics
+
+The **Recognized** sensor shows the share of requests with a recognized speaker (%) since the
+last reset, with the counts as attributes: per voice (with the average score), `unknown`,
+`ambiguous` (two voices too close), `too_short` and `error`. Only numbers are kept - no audio,
+no text, no times of single requests - in `/data/stats.json`. Utterances recorded during an
+enrollment are not counted. A falling share or average score of one person is the sign to
+record a few new samples.
 
 The service's HTTP API (port 10351, described in `speaker_id/wyoming_speaker_id/http_api.py`)
 also supports uploading WAV recordings (`POST /api/speakers/{id}/samples`) and testing
@@ -407,7 +433,14 @@ on the first start. A change takes effect from the next utterance, without a res
 | `own_mean` | average similarity of own samples |
 | `others_max` | the **most similar foreign** sample, i.e. the highest similarity of another person's sample to this voiceprint |
 | `separable` | `true` when `own_min > others_max`: no foreign sample came close to the worst own one |
+| `gap` | `own_p10 - others_max`: the headroom between this voice and the closest other one |
+| `too_alike` | `gap` below 0.1 - a threshold that is safe for both is hard to find |
 | `suggested_threshold` | midpoint between `own_p10` and `others_max` (within 0.2–0.9) |
+
+The report also has `pairs` (how alike each two voiceprints are, `too_alike` when they are
+closer than 0.6 or one of them has too little headroom against the other) and `warnings` (a
+line for every pair that is too alike); the **Calibration** sensor has the warnings as an
+attribute.
 
 **Example (Tomek):**
 
@@ -469,7 +502,12 @@ A voiceprint is biometric data (GDPR Article 9):
   `add_last_sample`);
 - household members should know about the recognition and agree to it;
 - `delete_speaker` deletes a person's voiceprint and recordings, `reset_speaker` only the samples
-  and recordings.
+  and recordings, `delete_recordings` only the recordings (the voiceprints stay, recognition
+  works as before);
+- the service's data, recordings included, is part of Home Assistant backups. Deleting in the
+  service does not remove the copies in earlier backups - they go when those backups are
+  deleted;
+- the recognition statistics hold counts and average scores only.
 
 ## Development
 

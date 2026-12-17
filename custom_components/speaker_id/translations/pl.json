@@ -125,6 +125,9 @@
           "overlap": "Głosy się nakładają",
           "no_voices": "Brak głosów"
         }
+      },
+      "recognition": {
+        "name": "Rozpoznane"
       }
     },
     "select": {
@@ -274,6 +277,30 @@
     "rebuild_voiceprints": {
       "name": "Przelicz wzorce",
       "description": "Liczy każdą próbkę od nowa z jej zapisanego nagrania (np. po zmianie modelu). Próbki bez nagrania zostają bez zmian."
+    },
+    "check_quality": {
+      "name": "Sprawdź jakość próbek",
+      "description": "Wypisuje każdą próbkę głosu z ostrzeżeniami: przesterowany lub bardzo cichy dźwięk, niepodobna do innych próbek tej osoby albo brzmiąca bardziej jak ktoś inny. Nic nie jest zmieniane - oznaczoną próbkę możesz usunąć i nagrać ponownie."
+    },
+    "delete_recordings": {
+      "name": "Usuń nagrania",
+      "description": "Usuwa zapisane nagrania głosu i zachowuje odciski głosu, więc rozpoznawanie działa jak wcześniej. Bez nagrań nie da się przebudować odcisków (np. dla innego modelu). Kopie we wcześniejszych kopiach zapasowych nie są usuwane.",
+      "fields": {
+        "speaker": {
+          "name": "Mówca",
+          "description": "Tylko nagrania tego mówcy (puste: wszystkich)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Statystyki rozpoznawania",
+      "description": "Ile poleceń rozpoznano dla każdej osoby, a ile było nieznanych, niejednoznacznych, za krótkich lub z błędem - tylko liczby.",
+      "fields": {
+        "reset": {
+          "name": "Wyzeruj",
+          "description": "Licz od nowa (zwraca liczby sprzed wyzerowania)"
+        }
+      }
     }
   },
   "exceptions": {

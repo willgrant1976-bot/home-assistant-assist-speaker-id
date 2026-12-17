@@ -111,6 +111,7 @@ ENTITY_IDS = {
     "enrollment": "sensor.speaker_id_enrollment",
     "calibrate": "button.speaker_id_calibrate",
     "calibration": "sensor.speaker_id_calibration",
+    "recognition": "sensor.speaker_id_recognition",
 }
 # default ids of earlier versions, built by HA from the translated name - renamed on setup
 LEGACY_OBJECT_IDS = {

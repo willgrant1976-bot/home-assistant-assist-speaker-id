@@ -125,6 +125,9 @@
           "overlap": "Voices overlap",
           "no_voices": "No voices"
         }
+      },
+      "recognition": {
+        "name": "Recognized"
       }
     },
     "select": {
@@ -274,6 +277,30 @@
     "rebuild_voiceprints": {
       "name": "Rebuild voiceprints",
       "description": "Computes every sample again from its saved recording (e.g. after changing the model). Samples without a recording keep their voiceprint."
+    },
+    "check_quality": {
+      "name": "Check sample quality",
+      "description": "Lists every voice sample with its warnings: clipped or very quiet audio, unlike the person's other samples, or sounding more like somebody else. Nothing is changed - delete a flagged sample and record it again if you like."
+    },
+    "delete_recordings": {
+      "name": "Delete recordings",
+      "description": "Deletes the saved voice recordings and keeps the voiceprints, so recognition works as before. Without recordings, voiceprints can't be rebuilt (e.g. for another model). Copies in earlier backups are not removed.",
+      "fields": {
+        "speaker": {
+          "name": "Speaker",
+          "description": "Only this speaker's recordings (empty: everybody's)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Recognition statistics",
+      "description": "How many requests were recognized per person, and how many were unknown, ambiguous, too short or failed - counts only.",
+      "fields": {
+        "reset": {
+          "name": "Reset",
+          "description": "Start counting again (answers the counts before the reset)"
+        }
+      }
     }
   },
   "exceptions": {

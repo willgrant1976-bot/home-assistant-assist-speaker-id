@@ -18,6 +18,20 @@ Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
   `signature` in `thinking` block ... The `system` prompt differs"); prompt caching now works
   across speakers too. The default is unchanged (system prompt).
 
+- **Sample quality** (`speaker_id.check_quality`): every voice sample with its warnings -
+  clipped or very quiet audio, unlike the person's other samples, or sounding more like
+  somebody else. Warnings only: nothing is refused or changed, so a soft voice is never
+  turned away. New samples are checked when recorded, older ones from their recordings.
+- **Calibration: voices too alike** - per person `gap` and `too_alike`, and `pairs` and
+  `warnings` for every two voices that are hard to tell apart (also on the **Calibration**
+  sensor).
+- **`speaker_id.delete_recordings`**: deletes the saved recordings (one person or everybody)
+  and keeps the voiceprints, so recognition works as before.
+- **Recognition statistics**: the **Recognized** sensor (% of requests with a recognized
+  speaker, a graph in the history) with counts per voice, unknown, ambiguous, too short and
+  error as attributes; `speaker_id.recognition_statistics` (with `reset`). Numbers only.
+  Needs the add-on with `/api/stats`; with an older one the sensor is unavailable.
+
 ### Changed
 - **"Agent with speaker": the unknown-voice line says why** nobody was recognized: a voice
   that matches no one ("You don't know who is speaking. ..."), a request with too little

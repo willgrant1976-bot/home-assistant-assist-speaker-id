@@ -92,3 +92,16 @@ announce_last:
           min: 1
           max: 600
           unit_of_measurement: s
+check_quality:
+delete_recordings:
+  fields:
+    speaker:
+      example: anna
+      selector:
+        text:
+recognition_statistics:
+  fields:
+    reset:
+      default: false
+      selector:
+        boolean:
