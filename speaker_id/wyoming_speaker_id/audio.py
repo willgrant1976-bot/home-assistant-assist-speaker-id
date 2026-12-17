@@ -15,6 +15,11 @@ VAD_ABOVE_NOISE_DB = 10.0
 VAD_FLOOR_DBFS = -50.0
 # keep a little audio around speech so word edges are not cut off
 VAD_HANGOVER_FRAMES = 5
+# uploaded WAVs (samples, identification, utterances transcribed elsewhere): what is accepted
+WAV_MAX_SECONDS = 60.0
+WAV_RATES = (8000, 48000)
+WAV_WIDTHS = (1, 2, 4)
+WAV_CHANNELS = (1, 2)
 
 
 @dataclass
@@ -84,7 +89,32 @@ def to_wav(audio: np.ndarray) -> bytes:
     return buffer.getvalue()
 
 
-def from_wav(data: bytes) -> np.ndarray:
-    with wave.open(io.BytesIO(data), "rb") as wav:
-        pcm = wav.readframes(wav.getnframes())
-        return pcm_to_float(pcm, wav.getframerate(), wav.getsampwidth(), wav.getnchannels())
+def from_wav(data: bytes, max_seconds: float = WAV_MAX_SECONDS) -> np.ndarray:
+    """An uploaded WAV -> mono float32 at RATE; anything else is a ValueError (HTTP 400).
+
+    Only uncompressed PCM: 8/16/32-bit, mono or stereo, 8-48 kHz, at most `max_seconds`
+    (checked from the header before decoding, and again from the data). A file cut short
+    keeps the whole frames it has.
+    """
+    try:
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            rate, width, channels = wav.getframerate(), wav.getsampwidth(), wav.getnchannels()
+            if channels not in WAV_CHANNELS:
+                raise ValueError(f"WAV: {channels} channels (1 or 2 accepted)")
+            if width not in WAV_WIDTHS:
+                raise ValueError(f"WAV: {8 * width}-bit samples (8, 16 or 32-bit PCM accepted)")
+            if not WAV_RATES[0] <= rate <= WAV_RATES[1]:
+                raise ValueError(f"WAV: {rate} Hz (8000-48000 Hz accepted)")
+            limit = int(max_seconds * rate)
+            if wav.getnframes() > limit:
+                raise ValueError(f"WAV: longer than {max_seconds:g} s")
+            pcm = wav.readframes(limit + 1)
+    except (wave.Error, EOFError) as err:
+        raise ValueError(f"not a valid PCM WAV file ({err})") from err
+    frame = width * channels
+    pcm = pcm[: len(pcm) - len(pcm) % frame]  # a truncated file: whole frames only
+    if len(pcm) // frame > limit:
+        raise ValueError(f"WAV: longer than {max_seconds:g} s")
+    if not pcm:
+        raise ValueError("WAV: no audio")
+    return pcm_to_float(pcm, rate, width, channels)

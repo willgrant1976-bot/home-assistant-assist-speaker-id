@@ -13,6 +13,11 @@
   model file that doesn't match. A downloaded model is checked before it is kept; a kept one that
   no longer matches is downloaded again once. Your own model file (no pinned checksum) is used as
   it is, with a warning in the log.
+- Uploaded WAVs (samples, `/api/identify`, `/api/utterance`) are checked before decoding:
+  uncompressed PCM only, 8/16/32-bit, mono or stereo, 8-48 kHz, at most 60 s (read from the
+  header first, so a file claiming hours is refused without decoding it). A broken, compressed
+  or cut-off file is a clear HTTP 400 instead of a server error; a cut-off file keeps its
+  whole frames.
 
 ## 0.4.0 - 2026-12-05
 
