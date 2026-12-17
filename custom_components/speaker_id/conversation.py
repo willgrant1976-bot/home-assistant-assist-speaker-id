@@ -107,7 +107,7 @@ class SpeakerIdAgent(conversation.ConversationEntity):
                 name=speaker.probable_name or speaker.probable
             )
         elif speaker is not None:
-            line = unknown_prompt(self.hass.config.language)
+            line = unknown_prompt(self.hass.config.language, speaker.reason)
         if line is not None:
             if options.get(CONF_SPEAKER_IN) == SPEAKER_IN_MESSAGE:
                 # the system prompt stays the same for the whole conversation

@@ -19,6 +19,12 @@ Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
   across speakers too. The default is unchanged (system prompt).
 
 ### Changed
+- **"Agent with speaker": the unknown-voice line says why** nobody was recognized: a voice
+  that matches no one ("You don't know who is speaking. ..."), a request with too little
+  speech ("The request was too short to recognize who is speaking. ...") or failed
+  recognition ("Speaker recognition is unavailable for this request. ..."). Every line still
+  tells the agent to disregard any earlier speaker name; an agent can, for example, treat a
+  stranger's voice (a guest, the TV) more carefully than a short "lights off".
 - The integration sets up with a service that has no upstream ASR (`upstream: none`); its speech
   to text stays unavailable until an entity to wrap is chosen.
 

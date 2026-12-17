@@ -35,6 +35,24 @@ UNKNOWN_PROMPTS = {
     "en": "You don't know who is speaking. Disregard any earlier speaker name.",
     "fr": "Vous ne savez pas qui parle. Ignorez tout nom de locuteur donné plus tôt.",
 }
+# an unknown speaker because the request had too little speech (not a stranger's voice)
+SHORT_PROMPTS = {
+    "pl": "Wypowiedź była za krótka, żeby rozpoznać, kto pyta. "
+    "Nie używaj imienia osoby rozpoznanej wcześniej.",
+    "en": "The request was too short to recognize who is speaking. "
+    "Disregard any earlier speaker name.",
+    "fr": "La demande était trop courte pour reconnaître qui parle. "
+    "Ignorez tout nom de locuteur donné plus tôt.",
+}
+# an unknown speaker because recognition failed (service error, not a stranger's voice)
+UNAVAILABLE_PROMPTS = {
+    "pl": "Rozpoznawanie, kto pyta, jest teraz niedostępne. "
+    "Nie używaj imienia osoby rozpoznanej wcześniej.",
+    "en": "Speaker recognition is unavailable for this request. "
+    "Disregard any earlier speaker name.",
+    "fr": "La reconnaissance du locuteur n'est pas disponible pour cette demande. "
+    "Ignorez tout nom de locuteur donné plus tôt.",
+}
 
 
 # where the agent gets the speaker line (option "speaker_in"): "prompt" - the extra system
@@ -54,8 +72,16 @@ def probable_prompt(language: str | None) -> str:
     return PROBABLE_PROMPTS.get((language or "en").split("-")[0], PROBABLE_PROMPTS["en"])
 
 
-def unknown_prompt(language: str | None) -> str:
-    return UNKNOWN_PROMPTS.get((language or "en").split("-")[0], UNKNOWN_PROMPTS["en"])
+def unknown_prompt(language: str | None, reason: str = "") -> str:
+    """Line for nobody recognized; the reason tells a stranger's voice from too little speech
+    ("too short ...") and a failed recognition ("error"), which agents may treat differently."""
+    if reason == "error":
+        table = UNAVAILABLE_PROMPTS
+    elif reason.startswith("too short"):
+        table = SHORT_PROMPTS
+    else:
+        table = UNKNOWN_PROMPTS
+    return table.get((language or "en").split("-")[0], table["en"])
 
 
 def prompt_for(stored: str | None, language: str | None) -> str:
