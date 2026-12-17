@@ -190,7 +190,13 @@ Opcje integracji (Konfiguruj) to menu z dwiema pozycjami:
   - przypisanie każdego zapisanego głosu do osoby HA (`person.*`);
   - agent, któremu „Agent z mówcą” przekazuje polecenia;
   - linia promptu (domyślnie w języku HA, np. `Pyta: {name}.`);
-  - czy wykonywać polecenia jako użytkownik HA mówcy (`context.user_id`).
+  - czy wykonywać polecenia jako użytkownik HA mówcy (`context.user_id`);
+  - **gdzie agent dostaje mówcę:** w prompcie systemowym (domyślnie) albo **przed
+    wypowiedzią** jako `[Pyta: Anna.] co mam dzisiaj` - prompt systemowy jest wtedy taki sam
+    przez całą rozmowę. Agenci LLM z cache'owaniem promptu lub rozszerzonym myśleniem (np.
+    Anthropic) wiążą wcześniejsze tury z dokładnym promptem systemowym; z linią w prompcie
+    dwie osoby mówiące na zmianę w jednej rozmowie go zmieniają i Anthropic odrzuca polecenie
+    („Invalid `signature` in `thinking` block”).
 - **Progi rozpoznawania:** próg wspólny, margines, minimum mowy i próg każdej osoby.
   Zapisuje się w usłudze i działa od razu, bez restartu (opis liczb:
   [Jak czytać wyniki i progi](#jak-czytać-wyniki-i-progi)). Do tego **Prawdopodobny mówca od**

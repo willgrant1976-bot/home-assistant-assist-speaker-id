@@ -44,11 +44,13 @@
         "data": {
           "agent_id": "Agent de conversation qui reçoit les demandes",
           "prompt": "Ligne ajoutée au prompt système de l'agent",
-          "set_user": "Exécuter les demandes avec l'utilisateur Home Assistant de la personne qui parle"
+          "set_user": "Exécuter les demandes avec l'utilisateur Home Assistant de la personne qui parle",
+          "speaker_in": "Où l'agent reçoit le locuteur"
         },
         "data_description": {
           "prompt": "Par exemple « La personne qui parle est {name}. » : uniquement pour l'« Agent avec locuteur ».",
-          "set_user": "La demande s'exécute avec les droits de l'utilisateur Home Assistant de la personne associée."
+          "set_user": "La demande s'exécute avec les droits de l'utilisateur Home Assistant de la personne associée.",
+          "speaker_in": "« Prompt système » ajoute la ligne aux instructions de l'agent. « Avant la demande » la place devant le texte de la demande sous la forme « [La personne qui parle est Anna.] ... » - les instructions restent alors les mêmes pendant toute la conversation, ce dont ont besoin les agents LLM avec mise en cache du prompt ou réflexion étendue quand plusieurs personnes parlent à tour de rôle."
         }
       },
       "init": {
@@ -280,6 +282,14 @@
     },
     "choose_satellite": {
       "message": "Choisissez le satellite qui guide l'enregistrement (Satellite)."
+    }
+  },
+  "selector": {
+    "speaker_in": {
+      "options": {
+        "prompt": "Prompt système",
+        "message": "Avant la demande"
+      }
     }
   }
 }
