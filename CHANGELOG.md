@@ -6,23 +6,56 @@ Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
 ## [Unreleased]
 
 ### Added
-- **"Agent with speaker": the speaker line before the request** (options → Agent and people →
-  where the agent gets the speaker): `[The person speaking is Anna.] ...` instead of the
-  system prompt, which then stays the same for the whole conversation. Anthropic agents with
-  extended thinking rejected a conversation in which two people took turns ("Invalid
-  `signature` in `thinking` block ... The `system` prompt differs"); prompt caching works
-  across speakers too. Default unchanged (system prompt).
-- **Tell the agent when the voice was not recognized** (option, off by default): a line for
-  speech nobody's voice matched, and a different one for too little speech.
 - **Wrapping a speech-to-text entity of Home Assistant** (e.g. Home Assistant Cloud) instead of
   a Wyoming upstream: options → **Speech to text**. The audio streams to that entity as before
   and is kept; the utterance and its text then go to the service, which recognizes the speaker.
   Enrollment, calibration, "Agent with speaker" and the sensors work unchanged. If speaker
   recognition fails, the transcript still goes through. Needs the add-on with `/api/utterance`.
+- **"Agent with speaker": the speaker line before the request** (options → Agent and people →
+  where the agent gets the speaker): `[The person speaking is Anna.] ...` instead of the
+  system prompt, which then stays the same for the whole conversation. With extended
+  thinking, Anthropic rejected a conversation in which two people took turns ("Invalid
+  `signature` in `thinking` block ... The `system` prompt differs"); prompt caching now works
+  across speakers too. The default is unchanged (system prompt).
+
+- **Sample quality** (`speaker_id.check_quality`): every voice sample with its warnings -
+  clipped or very quiet audio, unlike the person's other samples, or sounding more like
+  somebody else. Warnings only: nothing is refused or changed, so a soft voice is never
+  turned away. New samples are checked when recorded, older ones from their recordings.
+- **Calibration: voices too alike** - per person `gap` and `too_alike`, and `pairs` and
+  `warnings` for every two voices that are hard to tell apart (also on the **Calibration**
+  sensor).
+- **`speaker_id.delete_recordings`**: deletes the saved recordings (one person or everybody)
+  and keeps the voiceprints, so recognition works as before.
+- **Recognition statistics**: the **Recognized** sensor (% of requests with a recognized
+  speaker, a graph in the history) with counts per voice, unknown, ambiguous, too short and
+  error as attributes; `speaker_id.recognition_statistics` (with `reset`). Numbers only.
+  Needs the add-on with `/api/stats`; with an older one the sensor is unavailable.
 
 ### Changed
+- **"Agent with speaker": the unknown-voice line says why** nobody was recognized: a voice
+  that matches no one ("You don't know who is speaking. ..."), a request with too little
+  speech ("The request was too short to recognize who is speaking. ...") or failed
+  recognition ("Speaker recognition is unavailable for this request. ..."). Every line still
+  tells the agent to disregard any earlier speaker name; an agent can, for example, treat a
+  stranger's voice (a guest, the TV) more carefully than a short "lights off".
 - The integration sets up with a service that has no upstream ASR (`upstream: none`); its speech
   to text stays unavailable until an entity to wrap is chosen.
+
+## [0.4.0] - 2026-12-05
+
+### Added
+- **French**: the guided recording and the calibration report speak French (#4, thanks
+  @kamaradclimber), and the integration (setup, options, entities, actions), the add-on options
+  and the speaker lines for the agent are translated too. A test checks that every language has
+  every text.
+
+### Fixed
+- An unrecognized voice no longer gets the previous speaker's name. When a second person asked
+  in the same conversation and the voice was not recognized, no speaker line was sent, so Home
+  Assistant kept the earlier one and the agent answered with the first person's name. The agent
+  is now told that it does not know who is speaking (#5, #6, thanks @chelming). Typed requests
+  are unchanged.
 
 ## [0.3.1] - 2026-11-19
 

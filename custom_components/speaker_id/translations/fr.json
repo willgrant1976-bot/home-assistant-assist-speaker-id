@@ -1,0 +1,322 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Service Assist Speaker ID",
+        "description": "wyoming-speaker-id : un proxy de reconnaissance vocale Wyoming (devant par exemple faster-whisper) qui identifie aussi la personne qui parle.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port Wyoming",
+          "api_port": "Port de l'API HTTP",
+          "api_token": "Jeton d'API (facultatif)"
+        }
+      },
+      "hassio_confirm": {
+        "title": "Module complémentaire Assist Speaker ID",
+        "description": "Configurer le module complémentaire Assist Speaker ID trouvé par le Supervisor ?"
+      },
+      "reconfigure": {
+        "title": "Service Assist Speaker ID",
+        "description": "Modifier l'adresse, les ports ou le jeton d'API du service. Les personnes et les options de l'agent ne changent pas.",
+        "data": {
+          "host": "Hôte",
+          "port": "Port Wyoming",
+          "api_port": "Port de l'API HTTP",
+          "api_token": "Jeton d'API (facultatif)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de se connecter au service (port Wyoming ou API HTTP).",
+      "invalid_auth": "Jeton d'API incorrect.",
+      "no_asr": "Le service n'annonce aucun programme de reconnaissance vocale. Le serveur ASR en amont est-il joignable ?"
+    },
+    "abort": {
+      "already_configured": "Ce service est déjà configuré.",
+      "reconfigure_successful": "Les paramètres du service ont été mis à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "people": {
+        "title": "Agent et personnes",
+        "description": "Voix enregistrées (nombre d'échantillons) : {speakers}.\n\nAssociez chaque voix à une personne de Home Assistant (les champs avec des noms ci-dessous). L'« Agent avec locuteur » transmet les demandes à l'agent choisi et ajoute à son prompt une ligne avec le nom de la personne qui parle : {name} est remplacé par le nom.",
+        "data": {
+          "agent_id": "Agent de conversation qui reçoit les demandes",
+          "prompt": "Ligne ajoutée au prompt système de l'agent",
+          "set_user": "Exécuter les demandes avec l'utilisateur Home Assistant de la personne qui parle",
+          "speaker_in": "Où l'agent reçoit le locuteur"
+        },
+        "data_description": {
+          "prompt": "Par exemple « La personne qui parle est {name}. » : uniquement pour l'« Agent avec locuteur ».",
+          "set_user": "La demande s'exécute avec les droits de l'utilisateur Home Assistant de la personne associée.",
+          "speaker_in": "« Prompt système » ajoute la ligne aux instructions de l'agent. « Avant la demande » la place devant le texte de la demande sous la forme « [La personne qui parle est Anna.] ... » - les instructions restent alors les mêmes pendant toute la conversation, ce dont ont besoin les agents LLM avec mise en cache du prompt ou réflexion étendue quand plusieurs personnes parlent à tour de rôle."
+        }
+      },
+      "init": {
+        "title": "Assist Speaker ID",
+        "menu_options": {
+          "people": "Agent et personnes",
+          "thresholds": "Seuils de reconnaissance",
+          "speech_to_text": "Reconnaissance vocale"
+        }
+      },
+      "thresholds": {
+        "title": "Seuils de reconnaissance",
+        "description": "Le résultat est la **similarité** d'une phrase avec l'empreinte vocale d'une personne (0-1 ; « qui parle ? » l'indique en pourcentage). Une personne est reconnue quand la similarité atteint **son seuil** et dépasse la deuxième personne de la **marge**. Un seuil plus élevé est plus strict : moins d'erreurs, plus de « inconnu ». Détails et calibrage : README.\n\nPersonnes (échantillons (enregistrements) · seuil propre, — = commun) :\n{speakers}\n\nUn champ de personne vide = le seuil commun. Le calibrage avec « appliquer » remplace les seuils par personne.",
+        "data": {
+          "threshold": "Seuil commun",
+          "margin": "Marge sur la deuxième personne",
+          "min_speech": "Parole minimale",
+          "probable_threshold": "Locuteur probable à partir de"
+        },
+        "data_description": {
+          "threshold": "Pour les personnes sans seuil propre. En général 0,5-0,7.",
+          "margin": "De combien la meilleure personne doit dépasser la deuxième (0,05 = 5 points). Plus grande pour des voix proches, par exemple des frères et sœurs.",
+          "min_speech": "Les phrases plus courtes sont toujours « inconnu » : trop peu de parole pour reconnaître une voix.",
+          "probable_threshold": "Une voix non reconnue avec au moins cette similarité est signalée comme « probablement Anna » (attributs du capteur probable_person et probable_user_id, Assist Router répond « Je crois que c'est Anna »). Ne s'exécute jamais avec l'utilisateur de cette personne."
+        }
+      },
+      "speech_to_text": {
+        "title": "Reconnaissance vocale",
+        "description": "Sans entité ici, le service Assist Speaker ID transcrit via son propre serveur Wyoming (par ex. Whisper). Choisissez une entité de reconnaissance vocale de Home Assistant (par ex. Home Assistant Cloud) pour qu'elle transcrive à sa place : l'audio va à cette entité, le service reconnaît seulement le locuteur (option du module complémentaire `upstream: none`).",
+        "data": {
+          "stt_entity": "Entité de reconnaissance vocale à encapsuler"
+        },
+        "data_description": {
+          "stt_entity": "Vide : via le serveur Wyoming du service."
+        }
+      }
+    },
+    "abort": {
+      "thresholds_saved": "Enregistré dans le service : effectif dès la phrase suivante.",
+      "cannot_connect": "Impossible de se connecter au service Assist Speaker ID."
+    },
+    "error": {
+      "cannot_connect": "Impossible de se connecter au service Assist Speaker ID."
+    }
+  },
+  "entity": {
+    "stt": {
+      "stt": {
+        "name": "Reconnaissance vocale avec locuteur"
+      }
+    },
+    "conversation": {
+      "agent": {
+        "name": "Agent avec locuteur"
+      }
+    },
+    "sensor": {
+      "last_speaker": {
+        "name": "Dernier locuteur"
+      },
+      "enrollment": {
+        "name": "Enregistrement",
+        "state": {
+          "idle": "Inactif",
+          "recording": "Enregistrement"
+        }
+      },
+      "calibration": {
+        "name": "Calibrage",
+        "state": {
+          "separable": "Voix distinguables",
+          "overlap": "Voix trop proches",
+          "no_voices": "Aucune voix"
+        }
+      },
+      "recognition": {
+        "name": "Reconnues"
+      }
+    },
+    "select": {
+      "person": {
+        "name": "Personne"
+      },
+      "satellite": {
+        "name": "Satellite"
+      }
+    },
+    "number": {
+      "samples": {
+        "name": "Échantillons à enregistrer"
+      }
+    },
+    "button": {
+      "start_enrollment": {
+        "name": "Démarrer l'enregistrement"
+      },
+      "stop_enrollment": {
+        "name": "Arrêter l'enregistrement"
+      },
+      "calibrate": {
+        "name": "Calibrer"
+      }
+    }
+  },
+  "services": {
+    "start_enrollment": {
+      "name": "Démarrer l'enregistrement",
+      "description": "Les phrases suivantes (de n'importe quel satellite vocal) deviennent des échantillons de voix de cette personne.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Identifiant du locuteur : a-z, 0-9, _"
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché"
+        },
+        "count": {
+          "name": "Nombre",
+          "description": "Combien de phrases enregistrer"
+        },
+        "satellite": {
+          "name": "Satellite",
+          "description": "Le satellite demande lui-même chaque phrase (sans mot d'activation). Vide = dites les commandes comme d'habitude, avec le mot d'activation."
+        }
+      }
+    },
+    "stop_enrollment": {
+      "name": "Arrêter l'enregistrement",
+      "description": "Ne plus prendre les phrases comme échantillons."
+    },
+    "add_last_sample": {
+      "name": "Ajouter la dernière phrase",
+      "description": "Ajoute la dernière phrase (de 10 minutes au plus) comme échantillon de cette personne.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Identifiant du locuteur"
+        }
+      }
+    },
+    "delete_speaker": {
+      "name": "Supprimer le locuteur",
+      "description": "Oublie la personne et supprime son empreinte vocale et ses enregistrements.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Identifiant du locuteur"
+        }
+      }
+    },
+    "set_speaker": {
+      "name": "Définir le locuteur",
+      "description": "Crée ou renomme un locuteur, définit un seuil propre.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Identifiant du locuteur"
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché"
+        },
+        "threshold": {
+          "name": "Seuil",
+          "description": "Seuil cosinus propre, vide = global"
+        }
+      }
+    },
+    "list_speakers": {
+      "name": "Lister les locuteurs",
+      "description": "Les locuteurs enregistrés avec leur nombre d'échantillons."
+    },
+    "calibrate": {
+      "name": "Calibrer",
+      "description": "Compare les échantillons de chaque locuteur avec ceux de tous les autres et propose des seuils.",
+      "fields": {
+        "apply": {
+          "name": "Appliquer",
+          "description": "Enregistrer les seuils proposés"
+        }
+      }
+    },
+    "announce_last": {
+      "name": "Annoncer la dernière phrase",
+      "description": "Joue la dernière phrase (l'enregistrement de la personne, sans modification) sur des haut-parleurs (interphone). Par défaut sur tous les satellites sauf « exclure ».",
+      "fields": {
+        "satellites": {
+          "name": "Satellites",
+          "description": "Vide = tous ceux qui prennent en charge les annonces."
+        },
+        "media_players": {
+          "name": "Lecteurs multimédias",
+          "description": "En plus, par exemple des HomePod (Music Assistant)."
+        },
+        "exclude": {
+          "name": "Exclure",
+          "description": "Le satellite qui a enregistré l'annonce."
+        },
+        "preannounce": {
+          "name": "Carillon avant",
+          "description": "Un court carillon avant l'enregistrement."
+        },
+        "prefer_players": {
+          "name": "Lecteurs d'abord",
+          "description": "Un haut-parleur par pièce : le lecteur multimédia (par exemple un HomePod) s'il est disponible, sinon le satellite. La pièce qui annonce ne reçoit rien."
+        },
+        "max_age": {
+          "name": "Âge maximal de l'enregistrement",
+          "description": "Une dernière phrase plus ancienne n'est pas annoncée."
+        }
+      }
+    },
+    "reset_speaker": {
+      "name": "Réinitialiser le locuteur",
+      "description": "Supprime tous les échantillons de voix de cette personne et leurs enregistrements (et son seuil propre), garde la personne : l'enregistrement recommence de zéro.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Identifiant du locuteur"
+        }
+      }
+    },
+    "rebuild_voiceprints": {
+      "name": "Recalculer les empreintes vocales",
+      "description": "Recalcule chaque échantillon à partir de son enregistrement (par exemple après un changement de modèle). Les échantillons sans enregistrement gardent leur empreinte."
+    },
+    "check_quality": {
+      "name": "Vérifier la qualité des échantillons",
+      "description": "Liste chaque échantillon de voix avec ses avertissements : son saturé ou très faible, différent des autres échantillons de la personne, ou ressemblant davantage à quelqu'un d'autre. Rien n'est modifié - supprimez un échantillon signalé et réenregistrez-le si vous le souhaitez."
+    },
+    "delete_recordings": {
+      "name": "Supprimer les enregistrements",
+      "description": "Supprime les enregistrements de voix et conserve les empreintes vocales, la reconnaissance fonctionne donc comme avant. Sans enregistrements, les empreintes ne peuvent plus être recalculées (par exemple pour un autre modèle). Les copies dans les sauvegardes antérieures ne sont pas supprimées.",
+      "fields": {
+        "speaker": {
+          "name": "Locuteur",
+          "description": "Seulement les enregistrements de ce locuteur (vide : tout le monde)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Statistiques de reconnaissance",
+      "description": "Combien de demandes ont été reconnues par personne, et combien étaient inconnues, ambiguës, trop courtes ou en erreur - des nombres uniquement.",
+      "fields": {
+        "reset": {
+          "name": "Réinitialiser",
+          "description": "Recommencer le comptage (renvoie les nombres avant la réinitialisation)"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "choose_person": {
+      "message": "Choisissez la voix de qui enregistrer (Personne)."
+    },
+    "choose_satellite": {
+      "message": "Choisissez le satellite qui guide l'enregistrement (Satellite)."
+    }
+  },
+  "selector": {
+    "speaker_in": {
+      "options": {
+        "prompt": "Prompt système",
+        "message": "Avant la demande"
+      }
+    }
+  }
+}

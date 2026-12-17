@@ -14,6 +14,7 @@ import numpy as np
 from .audio import Utterance, to_wav
 from .embedder import Embedder
 from .speakers import Identification, SpeakerStore
+from .stats import Stats
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,6 +106,7 @@ class SpeakerService:
         self.store = store
         self.embedder = embedder
         self.enrollment: Enrollment | None = None
+        self.stats = Stats(store.path.parent / "stats.json")
         self._last: LastUtterance | None = None
         self._info: tuple[float, Any] | None = None
         self.info_lock = asyncio.Lock()
@@ -128,7 +130,9 @@ class SpeakerService:
         )
         extra: dict[str, Any] = {**result.to_dict(), "speech_seconds": round(utt.speech_seconds, 2)}
         enrollment = self.enrollment
-        if enrollment is not None:
+        if enrollment is None:
+            self.stats.count(result.speaker, result.reason, result.score)
+        else:
             rejected = None
             if not has_words(text):
                 rejected = "no_text"  # silence or noise: no words, whatever the VAD says
@@ -140,6 +144,7 @@ class SpeakerService:
                 )
                 enrollment.done += 1
                 enrollment.scores.append(score)
+                issues = self.store.sample_issues(enrollment.speaker)
                 _LOGGER.info(
                     "Enrollment %s: sample %d/%d (score vs voiceprint %s)",
                     enrollment.speaker,
@@ -160,6 +165,8 @@ class SpeakerService:
             extra["enrollment"] = enrollment.to_dict()
             if rejected is not None:
                 extra["enrollment"]["rejected"] = rejected
+            elif issues:
+                extra["enrollment"]["issues"] = issues
         _LOGGER.info(
             "Speaker %s (score %.2f, %.1f s speech: %s): %s",
             result.speaker or "unknown",

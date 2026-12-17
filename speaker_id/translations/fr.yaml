@@ -1,0 +1,34 @@
+configuration:
+  upstream:
+    name: Serveur de reconnaissance vocale
+    description: >-
+      Serveur Wyoming auquel l'audio est transmis, par exemple tcp://core-whisper:10300 (module
+      complémentaire Whisper) ou tcp://192.168.1.10:10300. `none` quand Home Assistant transcrit :
+      l'intégration encapsule alors une entité de reconnaissance vocale (par ex. Home Assistant Cloud).
+  threshold:
+    name: Seuil de reconnaissance
+    description: >-
+      Valeur de départ : similarité minimale d'une voix avec une empreinte vocale (0-1). Réglez-la
+      ensuite dans les options de l'intégration Speaker ID (Seuils de reconnaissance) : ces
+      valeurs sont prioritaires.
+  margin:
+    name: Marge sur la deuxième personne
+    description: De combien le meilleur locuteur doit dépasser le deuxième, sinon « inconnu ».
+  min_speech:
+    name: Parole minimale [s]
+    description: Les phrases plus courtes sont toujours « inconnu » (trop peu pour reconnaître une voix).
+  max_speech:
+    name: Parole maximale [s]
+    description: Combien de premières secondes de parole sont utilisées.
+  threads:
+    name: Threads
+    description: Threads CPU pour le modèle vocal.
+  model:
+    name: Modèle vocal
+    description: Un fichier de modèle sherpa-onnx (vide = le CAM++ intégré).
+  api_token:
+    name: Jeton d'API
+    description: Vide = un jeton aléatoire que le module complémentaire transmet lui-même à l'intégration.
+  debug:
+    name: Journal détaillé
+    description: Durées et scores de chaque phrase dans le journal du module complémentaire.

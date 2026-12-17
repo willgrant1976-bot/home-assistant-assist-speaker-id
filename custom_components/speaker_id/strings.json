@@ -45,14 +45,12 @@
           "agent_id": "Conversation agent to pass requests to",
           "prompt": "Line added to the agent's system prompt",
           "set_user": "Run requests as the speaker's Home Assistant user",
-          "speaker_in": "Where the agent gets the speaker",
-          "unknown_line": "Tell the agent when the voice was not recognized"
+          "speaker_in": "Where the agent gets the speaker"
         },
         "data_description": {
           "prompt": "E.g. \"The person speaking is {name}.\" - only for the \"Agent with speaker\".",
           "set_user": "The request runs with the permissions of the linked person's Home Assistant user.",
-          "speaker_in": "\"System prompt\" adds the line to the agent's instructions. \"Before the request\" puts it in front of the request text as \"[The person speaking is Anna.] ...\" - the instructions then stay the same for the whole conversation, which LLM agents with prompt caching or thinking need when people take turns.",
-          "unknown_line": "Adds \"The speaker's voice was not recognized.\" (or that the request was too short) - e.g. so that the agent is careful with a voice from the TV."
+          "speaker_in": "\"System prompt\" adds the line to the agent's instructions. \"Before the request\" puts it in front of the request text as \"[The person speaking is Anna.] ...\" - the instructions then stay the same for the whole conversation, which LLM agents with prompt caching or extended thinking need when people take turns."
         }
       },
       "init": {
@@ -127,6 +125,9 @@
           "overlap": "Voices overlap",
           "no_voices": "No voices"
         }
+      },
+      "recognition": {
+        "name": "Recognized"
       }
     },
     "select": {
@@ -276,6 +277,30 @@
     "rebuild_voiceprints": {
       "name": "Rebuild voiceprints",
       "description": "Computes every sample again from its saved recording (e.g. after changing the model). Samples without a recording keep their voiceprint."
+    },
+    "check_quality": {
+      "name": "Check sample quality",
+      "description": "Lists every voice sample with its warnings: clipped or very quiet audio, unlike the person's other samples, or sounding more like somebody else. Nothing is changed - delete a flagged sample and record it again if you like."
+    },
+    "delete_recordings": {
+      "name": "Delete recordings",
+      "description": "Deletes the saved voice recordings and keeps the voiceprints, so recognition works as before. Without recordings, voiceprints can't be rebuilt (e.g. for another model). Copies in earlier backups are not removed.",
+      "fields": {
+        "speaker": {
+          "name": "Speaker",
+          "description": "Only this speaker's recordings (empty: everybody's)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Recognition statistics",
+      "description": "How many requests were recognized per person, and how many were unknown, ambiguous, too short or failed - counts only.",
+      "fields": {
+        "reset": {
+          "name": "Reset",
+          "description": "Start counting again (answers the counts before the reset)"
+        }
+      }
     }
   },
   "exceptions": {

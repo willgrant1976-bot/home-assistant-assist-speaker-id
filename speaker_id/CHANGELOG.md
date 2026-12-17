@@ -8,6 +8,32 @@
   speaker fields.
 - The upstream is optional: option `upstream: none` (or no `SPEAKER_ID_UPSTREAM`). Without it the
   Wyoming port describes no ASR program and answers `transcribe` with the error `no-upstream`.
+- The speaker model is verified against its pinned SHA-256: the image build fails on a corrupted
+  or tampered download (`MODEL_SHA256` build argument), and at start the service refuses a known
+  model file that doesn't match. A downloaded model is checked before it is kept; a kept one that
+  no longer matches is downloaded again once. Your own model file (no pinned checksum) is used as
+  it is, with a warning in the log.
+- Sample quality: every new sample gets audio warnings (`clipped`, `quiet`), saved with it and
+  returned when it is added (`issues`); `GET /api/quality` lists every sample with them, plus
+  `unlike_own_samples` (an outlier among the person's samples, from 5 on) and
+  `sounds_like_other_speaker`. Older samples are checked from their recordings the first
+  time. Warnings only - nothing is refused.
+- Calibration: `gap` and `too_alike` per speaker, `pairs` and `warnings` for voices too alike.
+- `DELETE /api/recordings[?speaker=id]`: deletes the saved recordings and keeps the
+  voiceprints.
+- Recognition statistics (`GET /api/stats`, `DELETE /api/stats` to reset): counts per voice
+  (with the average score), unknown, ambiguous, too short, error - in `/data/stats.json`,
+  numbers only; utterances of an enrollment are not counted.
+- Uploaded WAVs (samples, `/api/identify`, `/api/utterance`) are checked before decoding:
+  uncompressed PCM only, 8/16/32-bit, mono or stereo, 8-48 kHz, at most 60 s (read from the
+  header first, so a file claiming hours is refused without decoding it). A broken, compressed
+  or cut-off file is a clear HTTP 400 instead of a server error; a cut-off file keeps its
+  whole frames.
+
+## 0.4.0 - 2026-12-05
+
+- No changes in the service; the version follows the integration 0.4.0 (French recording
+  texts, an unknown voice no longer keeps the previous speaker's name). No need to rebuild.
 
 ## 0.3.1 - 2026-11-19
 

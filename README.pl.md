@@ -195,11 +195,8 @@ Opcje integracji (Konfiguruj) to menu z dwiema pozycjami:
     wypowiedzią** jako `[Pyta: Anna.] co mam dzisiaj` - prompt systemowy jest wtedy taki sam
     przez całą rozmowę. Agenci LLM z cache'owaniem promptu lub rozszerzonym myśleniem (np.
     Anthropic) wiążą wcześniejsze tury z dokładnym promptem systemowym; z linią w prompcie
-    dwie osoby mówiące na zmianę w jednej rozmowie go zmieniają i polecenie może się nie
-    udać;
-  - **mów agentowi, gdy głosu nie rozpoznano** (domyślnie wyłączone): „Nie rozpoznano głosu
-    mówiącego.” albo „Wypowiedź była za krótka, żeby rozpoznać, kto mówi.” - np. żeby agent
-    uważał na głos z telewizora. Wpisany tekst nie dostaje żadnej linii.
+    dwie osoby mówiące na zmianę w jednej rozmowie go zmieniają i Anthropic odrzuca polecenie
+    („Invalid `signature` in `thinking` block”).
 - **Progi rozpoznawania:** próg wspólny, margines, minimum mowy i próg każdej osoby.
   Zapisuje się w usłudze i działa od razu, bez restartu (opis liczb:
   [Jak czytać wyniki i progi](#jak-czytać-wyniki-i-progi)). Do tego **Prawdopodobny mówca od**

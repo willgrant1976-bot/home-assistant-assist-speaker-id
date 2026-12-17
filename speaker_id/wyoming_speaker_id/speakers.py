@@ -30,6 +30,7 @@ import uuid
 import numpy as np
 
 from .audio import RATE, from_wav, speech_only, to_wav
+from .quality import LIKE_OTHER, UNLIKE_OWN, audio_issues, outliers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +38,12 @@ STORE_VERSION = 1
 SPEAKER_ID = re.compile(r"^[a-z0-9_]{1,32}$")
 # calibration needs a few samples per speaker to say anything useful
 MIN_CALIBRATION_SAMPLES = 3
+# speech checked for audio quality (level, clipping) of a sample's recording
+QUALITY_SECONDS = 30.0
+# calibration: two speakers whose voiceprints score at least this against each other, or
+# whose own and other scores are closer than SIMILAR_GAP, get a "too alike" warning
+SIMILAR_VOICEPRINTS = 0.6
+SIMILAR_GAP = 0.1
 
 
 def normalize(vector: np.ndarray) -> np.ndarray:
@@ -51,15 +58,19 @@ class Sample:
     seconds: float = 0.0
     text: str = ""
     recording: str = ""  # WAV file name in recordings/<speaker>/, "" = no recording
+    issues: list[str] | None = None  # audio warnings (quality.py); None = not checked yet
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "embedding": [round(float(x), 6) for x in self.embedding],
             "added": self.added,
             "seconds": round(self.seconds, 2),
             "text": self.text,
             "recording": self.recording,
         }
+        if self.issues is not None:
+            data["issues"] = list(self.issues)
+        return data
 
     @staticmethod
     def from_dict(data: dict[str, Any]) -> Sample:
@@ -69,6 +80,7 @@ class Sample:
             seconds=float(data.get("seconds", 0.0)),
             text=data.get("text", ""),
             recording=data.get("recording", ""),
+            issues=data.get("issues"),
         )
 
 
@@ -272,11 +284,21 @@ class SpeakerStore:
             vector = normalize(np.asarray(embedding, dtype=np.float32))
             now = datetime.now(UTC)
             recording = self._write_recording(speaker_id, now, audio) if audio is not None else ""
+            issues = (
+                audio_issues(audio, speech_only(audio, QUALITY_SECONDS))
+                if audio is not None
+                else None
+            )
             speaker.samples.append(
-                Sample(vector, now.isoformat(timespec="seconds"), seconds, text, recording)
+                Sample(vector, now.isoformat(timespec="seconds"), seconds, text, recording, issues)
             )
             self.save()
             return None if before is None else float(np.dot(vector, before))
+
+    def sample_issues(self, speaker_id: str, index: int = -1) -> list[str]:
+        """Audio warnings of a sample (the newest by default)."""
+        with self._lock:
+            return list(self.speakers[speaker_id].samples[index].issues or [])
 
     def delete_sample(self, speaker_id: str, index: int) -> bool:
         with self._lock:
@@ -335,6 +357,118 @@ class SpeakerStore:
                     else:
                         counts["kept"] += 1
             self.save()
+        return report
+
+    def delete_recordings(self, speaker_id: str | None = None) -> dict[str, int]:
+        """Delete the saved recordings (all speakers, or one) and keep the voiceprints.
+
+        Recognition works as before; only rebuilding voiceprints (another model) and the
+        audio checks of these samples need the recordings, so they are no longer possible
+        for them. Copies in earlier backups are not touched.
+        """
+        with self._lock:
+            if speaker_id is not None and speaker_id not in self.speakers:
+                raise LookupError(f"unknown speaker {speaker_id}")
+            ids = [speaker_id] if speaker_id is not None else list(self.speakers)
+            report = {}
+            for sid in ids:
+                count = 0
+                for sample in self.speakers[sid].samples:
+                    if sample.recording:
+                        sample.recording = ""
+                        count += 1
+                report[sid] = count
+            self.save()
+            for sid in ids:
+                shutil.rmtree(self.recordings / sid, ignore_errors=True)
+            return report
+
+    def check_recordings(self, max_seconds: float = QUALITY_SECONDS) -> int:
+        """Audio checks of samples saved before they existed (from their recordings);
+        returns how many samples were checked now."""
+        with self._lock:
+            jobs = [
+                (sid, sample.recording)
+                for sid, speaker in self.speakers.items()
+                for sample in speaker.samples
+                if sample.issues is None and sample.recording
+            ]
+        found: dict[tuple[str, str], list[str]] = {}
+        for sid, recording in jobs:
+            path = self.recordings / sid / recording
+            if path.is_file():
+                try:
+                    audio = from_wav(path.read_bytes())
+                except ValueError:
+                    continue
+                found[(sid, recording)] = audio_issues(audio, speech_only(audio, max_seconds))
+        if found:
+            with self._lock:
+                for sid, speaker in self.speakers.items():
+                    for sample in speaker.samples:
+                        issues = found.get((sid, sample.recording))
+                        if issues is not None and sample.issues is None:
+                            sample.issues = issues
+                self.save()
+        return len(found)
+
+    def quality(self) -> dict[str, Any]:
+        """Every sample with its warnings: audio (clipped, quiet), and - with enough samples -
+        unlike the speaker's other samples, or sounding more like somebody else.
+
+        Warnings only: a flagged sample can be deleted (and recorded again), nothing else
+        changes. "flagged" lists (speaker, sample index) pairs worth a look.
+        """
+        with self._lock:
+            speakers = list(self.speakers.values())
+            prints = {s.id: s.voiceprint() for s in speakers}
+        report: dict[str, Any] = {"speakers": {}, "flagged": []}
+        for speaker in speakers:
+            own = [
+                float(np.dot(sample.embedding, vp))
+                if (vp := speaker.voiceprint(skip=i)) is not None
+                else None
+                for i, sample in enumerate(speaker.samples)
+            ]
+            scored = [score for score in own if score is not None]
+            unlike = iter(outliers(scored))
+            entries = []
+            for i, (sample, score) in enumerate(zip(speaker.samples, own, strict=True)):
+                issues = list(sample.issues or [])
+                if score is not None and next(unlike):
+                    issues.append(UNLIKE_OWN)
+                other_id, other_score = None, None
+                for oid, vp in prints.items():
+                    if oid != speaker.id and vp is not None:
+                        value = float(np.dot(sample.embedding, vp))
+                        if other_score is None or value > other_score:
+                            other_id, other_score = oid, value
+                if (
+                    score is not None
+                    and other_score is not None
+                    and len(speaker.samples) >= MIN_CALIBRATION_SAMPLES
+                    and other_score >= score
+                ):
+                    issues.append(LIKE_OTHER)
+                entries.append(
+                    {
+                        "index": i,
+                        "added": sample.added,
+                        "text": sample.text,
+                        "seconds": round(sample.seconds, 2),
+                        "recording": bool(sample.recording),
+                        "own_score": None if score is None else round(score, 3),
+                        "closest_other": other_id,
+                        "closest_other_score": (
+                            None if other_score is None else round(other_score, 3)
+                        ),
+                        "audio_checked": sample.issues is not None,
+                        "issues": issues,
+                    }
+                )
+                if issues:
+                    report["flagged"].append({"speaker": speaker.id, "index": i, "issues": issues})
+            report["speakers"][speaker.id] = {"name": speaker.name, "samples": entries}
         return report
 
     # --- identification ---
@@ -404,8 +538,38 @@ class SpeakerStore:
                 "own_mean": round(float(np.mean(own)), 3),
                 "others_max": round(high_other, 3),
                 "separable": not others or min(own) > high_other,
+                "gap": round(low_own - high_other, 3) if others else None,
+                "too_alike": bool(others) and low_own - high_other < SIMILAR_GAP,
                 "suggested_threshold": round(float(np.clip(suggested, 0.2, 0.9)), 3),
             }
+        # voiceprints against each other: how alike two enrolled voices are
+        by_id = {s.id: s for s in speakers}
+        prints = [(s.id, vp) for s in speakers if (vp := s.voiceprint()) is not None]
+
+        def close(a: str, va: np.ndarray, b: str) -> bool:
+            """b's samples score within SIMILAR_GAP of a's own (10th percentile) on a's
+            voiceprint - a needs a threshold too near b to be sure."""
+            low_own = report["speakers"][a].get("own_p10")
+            if low_own is None or not by_id[b].samples:
+                return False
+            high_b = max(float(np.dot(sample.embedding, va)) for sample in by_id[b].samples)
+            return low_own - high_b < SIMILAR_GAP
+
+        pairs = []
+        for i, (a, va) in enumerate(prints):
+            for b, vb in prints[i + 1 :]:
+                similarity = float(np.dot(va, vb))
+                alike = similarity >= SIMILAR_VOICEPRINTS or close(a, va, b) or close(b, vb, a)
+                pairs.append(
+                    {"speakers": [a, b], "similarity": round(similarity, 3), "too_alike": alike}
+                )
+        report["pairs"] = pairs
+        report["warnings"] = [
+            f"{p['speakers'][0]} and {p['speakers'][1]} sound alike (voiceprints "
+            f"{p['similarity']:.2f}) - more varied samples of both help"
+            for p in pairs
+            if p["too_alike"]
+        ]
         return report
 
     def apply_calibration(self, report: dict[str, Any]) -> None:

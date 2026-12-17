@@ -45,14 +45,12 @@
           "agent_id": "Agent konwersacji, któremu przekazywać polecenia",
           "prompt": "Linia dopisywana do promptu systemowego agenta",
           "set_user": "Wykonuj polecenia jako użytkownik HA mówcy",
-          "speaker_in": "Gdzie agent dostaje mówcę",
-          "unknown_line": "Mów agentowi, gdy głosu nie rozpoznano"
+          "speaker_in": "Gdzie agent dostaje mówcę"
         },
         "data_description": {
           "prompt": "Np. „Pyta: {name}.” - tylko dla agenta „Agent z mówcą”. Assist Router czyta mówcę sam.",
           "set_user": "Polecenie wykonuje się z uprawnieniami użytkownika HA przypisanej osoby.",
-          "speaker_in": "„Prompt systemowy” dodaje linię do instrukcji agenta. „Przed wypowiedzią” stawia ją przed tekstem jako „[Pyta: Anna.] ...” - instrukcje są wtedy takie same przez całą rozmowę, czego potrzebują agenci LLM z cache'owaniem promptu lub myśleniem, gdy osoby mówią na zmianę.",
-          "unknown_line": "Dodaje „Nie rozpoznano głosu mówiącego.” (albo że wypowiedź była za krótka) - np. żeby agent uważał na głos z telewizora."
+          "speaker_in": "„Prompt systemowy” dodaje linię do instrukcji agenta. „Przed wypowiedzią” stawia ją przed tekstem jako „[Pyta: Anna.] ...” - instrukcje są wtedy takie same przez całą rozmowę, czego potrzebują agenci LLM z cache'owaniem promptu lub rozszerzonym myśleniem, gdy osoby mówią na zmianę."
         }
       },
       "init": {
@@ -127,6 +125,9 @@
           "overlap": "Głosy się nakładają",
           "no_voices": "Brak głosów"
         }
+      },
+      "recognition": {
+        "name": "Rozpoznane"
       }
     },
     "select": {
@@ -276,6 +277,30 @@
     "rebuild_voiceprints": {
       "name": "Przelicz wzorce",
       "description": "Liczy każdą próbkę od nowa z jej zapisanego nagrania (np. po zmianie modelu). Próbki bez nagrania zostają bez zmian."
+    },
+    "check_quality": {
+      "name": "Sprawdź jakość próbek",
+      "description": "Wypisuje każdą próbkę głosu z ostrzeżeniami: przesterowany lub bardzo cichy dźwięk, niepodobna do innych próbek tej osoby albo brzmiąca bardziej jak ktoś inny. Nic nie jest zmieniane - oznaczoną próbkę możesz usunąć i nagrać ponownie."
+    },
+    "delete_recordings": {
+      "name": "Usuń nagrania",
+      "description": "Usuwa zapisane nagrania głosu i zachowuje odciski głosu, więc rozpoznawanie działa jak wcześniej. Bez nagrań nie da się przebudować odcisków (np. dla innego modelu). Kopie we wcześniejszych kopiach zapasowych nie są usuwane.",
+      "fields": {
+        "speaker": {
+          "name": "Mówca",
+          "description": "Tylko nagrania tego mówcy (puste: wszystkich)"
+        }
+      }
+    },
+    "recognition_statistics": {
+      "name": "Statystyki rozpoznawania",
+      "description": "Ile poleceń rozpoznano dla każdej osoby, a ile było nieznanych, niejednoznacznych, za krótkich lub z błędem - tylko liczby.",
+      "fields": {
+        "reset": {
+          "name": "Wyzeruj",
+          "description": "Licz od nowa (zwraca liczby sprzed wyzerowania)"
+        }
+      }
     }
   },
   "exceptions": {

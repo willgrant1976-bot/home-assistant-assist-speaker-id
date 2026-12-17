@@ -343,6 +343,47 @@ async def test_agent_tells_probable_speaker_without_user(
     assert got.context.user_id is None  # never runs as the probable person
 
 
+@pytest.mark.parametrize(
+    ("language", "known", "unknown"),
+    [
+        (
+            "en",
+            "The person speaking is Jan.",
+            "You don't know who is speaking. Disregard any earlier speaker name.",
+        ),
+        (
+            "pl",
+            "Pyta: Jan.",
+            "Nie wiadomo, kto pyta. Nie używaj imienia osoby rozpoznanej wcześniej.",
+        ),
+    ],
+)
+async def test_agent_replaces_earlier_speaker_with_unknown(
+    hass: HomeAssistant,
+    stack: Stack,
+    entry: MockConfigEntry,
+    language: str,
+    known: str,
+    unknown: str,
+) -> None:
+    stack.enroll("jan", "Jan", 300)
+    agent_id, target = _target(hass)
+    await _setup(hass, entry, **{CONF_AGENT: agent_id})
+    hass.config.language = language
+
+    await _transcribe(hass, pcm(voice(300, seed=5)))
+    first = await conversation.async_converse(
+        hass, "kim jestem", None, Context(), language=language, agent_id=AGENT
+    )
+    assert target.inputs[-1].extra_system_prompt == known
+
+    await _transcribe(hass, pcm(voice(380)))
+    await conversation.async_converse(
+        hass, "kim jestem", first.conversation_id, Context(), language=language, agent_id=AGENT
+    )
+    assert target.inputs[-1].extra_system_prompt == unknown
+
+
 async def test_agent_without_speaker_changes_nothing(
     hass: HomeAssistant, stack: Stack, entry: MockConfigEntry
 ) -> None:

@@ -288,6 +288,20 @@ def _register_services(hass: HomeAssistant) -> None:
         suffix = "?apply=1" if service.data.get("apply") else ""
         return await call(f"calibrate{suffix}", "POST")
 
+    async def check_quality(service: ServiceCall) -> ServiceResponse:
+        """Every sample with its warnings - nothing is changed."""
+        return await call("quality", "GET")
+
+    async def delete_recordings(service: ServiceCall) -> ServiceResponse:
+        """Saved recordings deleted, voiceprints kept (one speaker or everybody)."""
+        speaker = service.data.get("speaker")
+        return await call(f"recordings?speaker={speaker}" if speaker else "recordings", "DELETE")
+
+    async def recognition_statistics(service: ServiceCall) -> ServiceResponse:
+        if service.data.get("reset"):
+            return await call("stats", "DELETE")
+        return await call("stats", "GET")
+
     only_speaker = vol.Schema({vol.Required("speaker"): SPEAKER})
     services = {
         "start_enrollment": (
@@ -333,6 +347,12 @@ def _register_services(hass: HomeAssistant) -> None:
             ),
         ),
         "calibrate": (calibrate, vol.Schema({vol.Optional("apply", default=False): bool})),
+        "check_quality": (check_quality, vol.Schema({})),
+        "delete_recordings": (delete_recordings, vol.Schema({vol.Optional("speaker"): SPEAKER})),
+        "recognition_statistics": (
+            recognition_statistics,
+            vol.Schema({vol.Optional("reset", default=False): bool}),
+        ),
     }
     for name, (handler, schema) in services.items():
         hass.services.async_register(

@@ -24,7 +24,6 @@ from .const import (
     CONF_SET_USER,
     CONF_SPEAKER_IN,
     CONF_STT_ENTITY,
-    CONF_UNKNOWN_LINE,
     DEFAULT_API_PORT,
     DEFAULT_PORT,
     DEFAULT_PROBABLE_THRESHOLD,
@@ -276,7 +275,6 @@ class SpeakerIdOptionsFlow(OptionsFlow):
                     translation_key=CONF_SPEAKER_IN,
                 )
             ),
-            vol.Optional(CONF_UNKNOWN_LINE, default=False): bool,
         }
         for key in voices:
             fields[vol.Optional(key)] = selector.EntitySelector(
