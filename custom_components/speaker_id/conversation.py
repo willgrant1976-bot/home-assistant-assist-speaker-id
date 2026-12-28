@@ -13,9 +13,11 @@ conversation to the exact system prompt, which changes with the speaker otherwis
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Literal
 
 from homeassistant.components import conversation
+from homeassistant.components.conversation.chat_log import current_chat_log
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import intent
@@ -112,6 +114,7 @@ class SpeakerIdAgent(conversation.ConversationEntity):
             if options.get(CONF_SPEAKER_IN) == SPEAKER_IN_MESSAGE:
                 # the system prompt stays the same for the whole conversation
                 text = f"[{line}] {text}"
+                _tag_active_turn(user_input.conversation_id, user_input.text, text)
             else:
                 prompt = f"{prompt}\n{line}" if prompt else line
         return await conversation.async_converse(
@@ -125,3 +128,21 @@ class SpeakerIdAgent(conversation.ConversationEntity):
             satellite_id=user_input.satellite_id,
             extra_system_prompt=prompt,
         )
+
+
+def _tag_active_turn(conversation_id: str | None, original: str, tagged: str) -> None:
+    """Put the tagged request in place of the plain one in the turn being processed.
+
+    The Assist pipeline opens the chat log and logs the transcript before it calls this
+    agent; the target agent then opens the same log with the tagged text, and Home
+    Assistant adds a user message whenever the text differs from the last one - so the
+    turn would hold both. Replacing the last user message keeps one per turn, with
+    earlier turns and the pipeline's streaming listener untouched. Without an active log
+    (a direct call) there is nothing to replace: the target logs the tagged text once.
+    """
+    log = current_chat_log.get()
+    if log is None or log.conversation_id != conversation_id or not log.content:
+        return
+    last = log.content[-1]
+    if last.role == "user" and last.content == original:
+        log.content[-1] = replace(last, content=tagged)

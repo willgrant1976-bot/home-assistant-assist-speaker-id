@@ -11,7 +11,9 @@ Add-on (service) changes: [speaker_id/CHANGELOG.md](speaker_id/CHANGELOG.md).
   system prompt, which then stays the same for the whole conversation. With extended
   thinking, Anthropic rejected a conversation in which two people took turns ("Invalid
   `signature` in `thinking` block ... The `system` prompt differs"); prompt caching now works
-  across speakers too. The default is unchanged (system prompt).
+  across speakers too. The default is unchanged (system prompt). In an Assist conversation
+  the tagged request takes the place of the transcript the pipeline already logged, so the
+  chat history holds one user message per turn, not the plain and the tagged one.
 
 ## [0.4.0] - 2026-12-05
 
