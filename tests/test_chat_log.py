@@ -122,3 +122,59 @@ async def test_direct_call_without_an_active_log(
 
     assert target.inputs[-1].text == "[Speaker: Will] lights off"
     assert _user_messages(hass, "direct") == ["[Speaker: Will] lights off"]
+
+
+# --- the replacement itself ---
+
+
+class _Log:
+    def __init__(self, conversation_id: str, content: list, turn_start: int = 0) -> None:
+        self.conversation_id = conversation_id
+        self.content = content
+        self.turn_start = turn_start
+
+
+def _active(log: _Log):
+    from homeassistant.components.conversation.chat_log import current_chat_log
+
+    return current_chat_log.set(log)  # type: ignore[arg-type]
+
+
+def test_replacement_keeps_the_timestamp_and_attachments() -> None:
+    from homeassistant.components.conversation.chat_log import current_chat_log
+
+    from custom_components.speaker_id.conversation import _tag_active_turn
+
+    plain = conversation.UserContent(content="lights off", attachments=[])
+    log = _Log("c1", [conversation.SystemContent(content="sys"), plain], turn_start=1)
+    token = _active(log)
+    try:
+        _tag_active_turn("c1", "lights off", "[Will] lights off")
+    finally:
+        current_chat_log.reset(token)
+    assert log.content[-1].content == "[Will] lights off"
+    assert log.content[-1].created == plain.created
+    assert log.content[-1].attachments == []
+
+
+@pytest.mark.parametrize(
+    ("conversation_id", "turn_start", "last_text"),
+    [
+        ("other", 1, "lights off"),  # another conversation's log
+        ("c1", 2, "lights off"),  # the last user message is from an earlier turn
+        ("c1", 1, "something else"),  # not the request being tagged
+    ],
+)
+def test_nothing_else_is_replaced(conversation_id: str, turn_start: int, last_text: str) -> None:
+    from homeassistant.components.conversation.chat_log import current_chat_log
+
+    from custom_components.speaker_id.conversation import _tag_active_turn
+
+    content = [conversation.SystemContent(content="sys"), conversation.UserContent(last_text)]
+    log = _Log("c1", list(content), turn_start=turn_start)
+    token = _active(log)
+    try:
+        _tag_active_turn(conversation_id, "lights off", "[Will] lights off")
+    finally:
+        current_chat_log.reset(token)
+    assert log.content == content

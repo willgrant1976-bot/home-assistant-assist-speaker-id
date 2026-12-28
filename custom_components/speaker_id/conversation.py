@@ -14,10 +14,10 @@ conversation to the exact system prompt, which changes with the speaker otherwis
 from __future__ import annotations
 
 from dataclasses import replace
+import logging
 from typing import Literal
 
 from homeassistant.components import conversation
-from homeassistant.components.conversation.chat_log import current_chat_log
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import intent
@@ -37,6 +37,17 @@ from .const import (
     unknown_prompt,
 )
 from .speaker import CURRENT
+
+_LOGGER = logging.getLogger(__name__)
+
+try:  # not exported by the conversation package; present since the chat log (2025.x)
+    from homeassistant.components.conversation.chat_log import current_chat_log
+except ImportError:  # pragma: no cover - a future Home Assistant without it
+    current_chat_log = None
+    _LOGGER.warning(
+        "Home Assistant's active chat log isn't reachable: with the speaker before the "
+        "request, each Assist turn may log the request twice (plain and tagged)"
+    )
 
 
 async def async_setup_entry(
@@ -139,10 +150,24 @@ def _tag_active_turn(conversation_id: str | None, original: str, tagged: str) ->
     turn would hold both. Replacing the last user message keeps one per turn, with
     earlier turns and the pipeline's streaming listener untouched. Without an active log
     (a direct call) there is nothing to replace: the target logs the tagged text once.
+
+    Only a user message of this turn is replaced (after the log's turn_start, where Home
+    Assistant records it), and it keeps its timestamp. Chat log subscribers (the debug
+    view) were told about the plain text and are not told about the replacement: Home
+    Assistant has no event for changed content, and a second "added" event would show
+    the request twice.
     """
+    if current_chat_log is None:
+        return
     log = current_chat_log.get()
     if log is None or log.conversation_id != conversation_id or not log.content:
         return
-    last = log.content[-1]
-    if last.role == "user" and last.content == original:
-        log.content[-1] = replace(last, content=tagged)
+    index = len(log.content) - 1
+    if index < getattr(log, "turn_start", 0):
+        return  # the last message belongs to an earlier turn
+    last = log.content[index]
+    if last.role != "user" or last.content != original:
+        return
+    new = replace(last, content=tagged)
+    object.__setattr__(new, "created", last.created)  # frozen; created is not an init field
+    log.content[index] = new
